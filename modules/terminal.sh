@@ -5,13 +5,19 @@
 
 set -euo pipefail
 
+HERDY_DEFAULT_FONT="MesloLGM Nerd Font Mono"
+
 herdy_install_terminal() {
-    local term
-    term=$(herdy_choose "Which terminal emulator?" "kitty (recommended — this is what herdy was built and tested against)" "ghostty (best-effort support, untested this cycle)")
-    case "$term" in
-        kitty*) HERDY_TERMINAL="kitty" ;;
-        ghostty*) HERDY_TERMINAL="ghostty" ;;
-    esac
+    if [[ "${HERDY_MODE:-guided}" == "easy" ]]; then
+        HERDY_TERMINAL="kitty"
+    else
+        local term
+        term=$(herdy_choose "Which terminal emulator?" "kitty (recommended — this is what herdy was built and tested against)" "ghostty (best-effort support, untested this cycle)")
+        case "$term" in
+            kitty*) HERDY_TERMINAL="kitty" ;;
+            ghostty*) HERDY_TERMINAL="ghostty" ;;
+        esac
+    fi
 
     if pkg_have "$HERDY_TERMINAL"; then
         herdy_skip "$HERDY_TERMINAL already installed"
@@ -65,9 +71,11 @@ herdy_configure_kitty() {
     herdy_ensure_include_line "$kitty_conf" "include $herdy_conf_dir/herdy-general.conf"
 
     if ! grep -q "^font_family" "$kitty_conf" 2>/dev/null; then
-        local font
-        font=$(gum input --placeholder "MesloLGM Nerd Font Mono" --prompt "Nerd Font to use (must already be installed): ")
-        font="${font:-MesloLGM Nerd Font Mono}"
+        local font="$HERDY_DEFAULT_FONT"
+        if [[ "${HERDY_MODE:-guided}" == "guided" ]]; then
+            font=$(gum input --placeholder "$HERDY_DEFAULT_FONT" --prompt "Nerd Font to use (must already be installed): ")
+            font="${font:-$HERDY_DEFAULT_FONT}"
+        fi
         herdy_ensure_include_line "$kitty_conf" "font_family $font"
     fi
 
@@ -85,9 +93,11 @@ herdy_configure_ghostty() {
     herdy_ensure_include_line "$ghostty_conf" "config-file = $herdy_conf_dir/herdy-theme.conf"
 
     if ! grep -q "^font-family" "$ghostty_conf" 2>/dev/null; then
-        local font
-        font=$(gum input --placeholder "MesloLGM Nerd Font Mono" --prompt "Nerd Font to use (must already be installed): ")
-        font="${font:-MesloLGM Nerd Font Mono}"
+        local font="$HERDY_DEFAULT_FONT"
+        if [[ "${HERDY_MODE:-guided}" == "guided" ]]; then
+            font=$(gum input --placeholder "$HERDY_DEFAULT_FONT" --prompt "Nerd Font to use (must already be installed): ")
+            font="${font:-$HERDY_DEFAULT_FONT}"
+        fi
         herdy_ensure_include_line "$ghostty_conf" "font-family = $font"
     fi
 

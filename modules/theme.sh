@@ -51,7 +51,11 @@ herdy_install_theme() {
     fi
 
     local choice accent_hex
-    choice=$(herdy_choose "Accent color for this machine (pick a different one per machine so you can tell them apart at a glance)" "${!HERDY_ACCENTS[@]}")
+    if [[ "${HERDY_MODE:-guided}" == "easy" ]]; then
+        choice="violet (Solarized default accent — good first pick)"
+    else
+        choice=$(herdy_choose "Accent color for this machine (pick a different one per machine so you can tell them apart at a glance)" "${!HERDY_ACCENTS[@]}")
+    fi
     accent_hex="${HERDY_ACCENTS[$choice]}"
 
     sed "s/{{ACCENT}}/$accent_hex/" "$HERDY_ROOT/config/herdr/herdy-custom-theme.toml.tmpl" >> "$config_toml"

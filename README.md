@@ -8,6 +8,17 @@ glance when you're SSH'd between them.
 The name: **herd**r + **y**azi — the two things this is actually gluing
 together.
 
+## Easy vs guided
+
+First prompt is always the mode:
+
+- **Easy** — kitty, the default Nerd Font, a violet herdr accent, and the y()
+  function for whatever your current `$SHELL` is. No further prompts.
+- **Guided** — choose the terminal (kitty/Ghostty), the Nerd Font name, the
+  herdr accent color, and which shell(s) to install `y()` for (multi-select —
+  useful if you use more than one shell, or want it available for both bash
+  and zsh even if fish is your daily driver).
+
 ## What it sets up
 
 - **Terminal emulator** — kitty (recommended) or Ghostty, with a Solarized
@@ -23,7 +34,8 @@ together.
   view on Enter.
 - **The `y` shell function** — wraps `yazi` so quitting it `cd`s your shell
   to wherever you navigated, instead of leaving you back where you started.
-  Installed for fish, bash, or zsh depending on your `$SHELL`.
+  Installed for fish, bash, and/or zsh — your current `$SHELL` in easy mode,
+  or a multi-select of whichever you actually use in guided mode.
 
 herdy never overwrites your existing dotfiles wholesale — it appends
 `include`/marker-delimited blocks it can find and skip on re-run, and backs

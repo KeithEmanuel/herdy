@@ -50,6 +50,13 @@ herdy_choose() {
     gum choose --header "$prompt" "$@"
 }
 
+herdy_choose_multi() {
+    # herdy_choose_multi "Prompt text" "preselected,comma,list" option1 option2 ...
+    # Space to toggle, enter to confirm. Returns one selection per line.
+    local prompt="$1" preselected="$2"; shift 2
+    gum choose --no-limit --header "$prompt" --selected="$preselected" "$@"
+}
+
 herdy_confirm() {
     gum confirm "$1"
 }

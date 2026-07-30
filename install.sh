@@ -43,6 +43,16 @@ gum style --border double --padding "1 4" --foreground 6 --bold \
 gum style --foreground 3 "Detected: $HERDY_OS ($HERDY_PKG_MANAGER)"
 echo
 
+mode_choice=$(herdy_choose "Setup mode?" \
+    "Easy (recommended defaults: kitty, $HERDY_DEFAULT_FONT, violet accent, your current shell — no further prompts)" \
+    "Guided (choose the terminal, font, accent color, and which shell(s) to configure)")
+case "$mode_choice" in
+    Easy*)   HERDY_MODE="easy" ;;
+    Guided*) HERDY_MODE="guided" ;;
+esac
+export HERDY_MODE
+echo
+
 herdy_install_terminal
 herdy_install_herdr
 herdy_install_yazi

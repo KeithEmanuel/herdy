@@ -8,28 +8,63 @@
 
 set -euo pipefail
 
+herdy_detect_shells() {
+    # Only offer shells that are actually installed, in a stable order.
+    pkg_have bash && echo "bash"
+    pkg_have zsh && echo "zsh"
+    pkg_have fish && echo "fish"
+}
+
+herdy_apply_shell() {
+    case "$1" in
+        fish) herdy_install_y_fish ;;
+        bash) herdy_install_y_rc "$HOME/.bashrc" "$HERDY_ROOT/config/shell/y.bash" ;;
+        zsh)  herdy_install_y_rc "$HOME/.zshrc" "$HERDY_ROOT/config/shell/y.zsh" ;;
+    esac
+}
+
 herdy_install_shell_integration() {
     herdy_step "Installing the 'y' shell function"
 
-    local shell_name
-    shell_name="$(basename "${SHELL:-}")"
+    local current_shell
+    current_shell="$(basename "${SHELL:-}")"
 
-    case "$shell_name" in
-        fish)
-            herdy_install_y_fish
-            ;;
-        bash)
-            herdy_install_y_rc "$HOME/.bashrc" "$HERDY_ROOT/config/shell/y.bash"
-            ;;
-        zsh)
-            herdy_install_y_rc "$HOME/.zshrc" "$HERDY_ROOT/config/shell/y.zsh"
-            ;;
-        *)
-            herdy_warn "Unrecognized \$SHELL ($shell_name) — skipping the y() function."
-            herdy_warn "Manually add it from $HERDY_ROOT/config/shell/y.bash (works in any POSIX-ish shell)."
+    local available=()
+    while IFS= read -r s; do available+=("$s"); done < <(herdy_detect_shells)
+
+    if [[ ${#available[@]} -eq 0 ]]; then
+        herdy_warn "No supported shell (bash/zsh/fish) found on this system — skipping y()."
+        return 0
+    fi
+
+    local chosen=()
+    if [[ "${HERDY_MODE:-guided}" == "easy" ]]; then
+        # Easy mode: silently use whatever your default shell already is.
+        if printf '%s\n' "${available[@]}" | grep -qxF "$current_shell"; then
+            chosen=("$current_shell")
+        else
+            herdy_warn "Your default shell (\$SHELL=$current_shell) isn't bash/zsh/fish — skipping y()."
+            herdy_warn "Re-run herdy in guided mode to pick a shell explicitly."
             return 0
-            ;;
-    esac
+        fi
+    else
+        # Guided mode: multi-select, current shell pre-checked.
+        local preselect=""
+        printf '%s\n' "${available[@]}" | grep -qxF "$current_shell" && preselect="$current_shell"
+        while IFS= read -r s; do chosen+=("$s"); done < <(
+            herdy_choose_multi "Set up y() for which shell(s)? (space to toggle, enter to confirm)" "$preselect" "${available[@]}"
+        )
+    fi
+
+    if [[ ${#chosen[@]} -eq 0 ]]; then
+        herdy_warn "No shells selected — skipping y()."
+        return 0
+    fi
+
+    local s
+    for s in "${chosen[@]}"; do
+        herdy_apply_shell "$s"
+    done
 }
 
 herdy_install_y_fish() {
