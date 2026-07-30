@@ -36,6 +36,55 @@ First prompt is always the mode:
   to wherever you navigated, instead of leaving you back where you started.
   Installed for fish, bash, and/or zsh — your current `$SHELL` in easy mode,
   or a multi-select of whichever you actually use in guided mode.
+- **`[experimental] kitty_graphics = true`** — herdr defaults this to
+  `false`; without it, yazi's image preview silently doesn't render over
+  `herdr --remote`. herdy sets it explicitly (only if you don't already
+  have an `[experimental]` section — see "Known gaps" below).
+- **Clipboard tooling** (`wl-clipboard` on Wayland, `xclip` on X11) — needed
+  for herdr's built-in `ctrl+v` remote image paste to read your clipboard at
+  all. Desktop role only; skipped on servers, skipped on macOS (native
+  clipboard access, no package needed).
+
+## Desktop vs server role
+
+Guided mode asks a second question after Easy/Guided: is this machine a
+**desktop** (gets the terminal emulator + clipboard tooling) or a **server**
+(headless — skips both, since you'll only ever reach it via
+`herdr --remote`)? Easy mode always assumes desktop, except when invoked by
+the clone flow below, which sets it automatically.
+
+## Remote setup
+
+Two separate, opt-in features, both in `modules/remote.sh`:
+
+- **SSH host shortcuts** (guided mode only) — prompts for an alias,
+  hostname, and user, and writes a marker-delimited `Host` block to
+  `~/.ssh/config`, so `herdr --remote <alias>` works without typing a full
+  `user@host` every time. Re-running skips any alias that already exists
+  rather than creating a conflicting duplicate.
+- **Clone this setup to another machine** — offered at the end of every run
+  (easy or guided), regardless of whether you set up an SSH shortcut.
+  Checks the target is reachable over SSH first (key auth, no password
+  prompts — fails with a clear message rather than hanging), then `rsync`s
+  this repo to `~/herdy` on the target and runs `./install.sh` there live
+  over `ssh -t` (a real interactive session — you answer its prompts same
+  as a local run). It presets `HERDY_ROLE=server` and suggests a different
+  accent color than the one this machine just picked (tracked in
+  `~/.config/herdy/state`), so the two machines stay visually distinct by
+  default. It does **not** special-case installing herdr on the remote —
+  herdr already self-installs the first time you attach to a new remote, so
+  herdy's normal herdr.sh module (which no-ops if herdr is already present)
+  is all that's needed either way.
+
+## Known gaps
+
+- If your `~/.config/herdr/config.toml` already has an `[experimental]`
+  section without `kitty_graphics` set, herdy won't inject a line into it
+  (risks corrupting a hand-edited TOML table) — it warns instead and you
+  add `kitty_graphics = true` yourself.
+- Clipboard-tool detection relies on `$XDG_SESSION_TYPE` being set to
+  `wayland` or `x11`; if it's unset, herdy skips clipboard tooling and
+  tells you to install `wl-clipboard`/`xclip` manually.
 
 herdy never overwrites your existing dotfiles wholesale — it appends
 `include`/marker-delimited blocks it can find and skip on re-run, and backs

@@ -47,10 +47,38 @@ herdy_install_terminal() {
         herdy_ok "$HERDY_TERMINAL installed"
     fi
 
+    herdy_install_clipboard_tools
+
     if [[ "$HERDY_TERMINAL" == "kitty" ]]; then
         herdy_configure_kitty
     else
         herdy_configure_ghostty
+    fi
+}
+
+herdy_install_clipboard_tools() {
+    # herdr's remote_image_paste (default ctrl+v) reads the LOCAL system
+    # clipboard on the machine you're physically at — required for it to
+    # work at all. macOS has native clipboard access (no package needed);
+    # Linux needs wl-clipboard on Wayland or xclip on X11.
+    [[ "$HERDY_OS" == "macos" ]] && return 0
+
+    local tool pkg
+    case "${XDG_SESSION_TYPE:-}" in
+        wayland) tool="wl-paste"; pkg="wl-clipboard" ;;
+        x11)     tool="xclip";    pkg="xclip" ;;
+        *)
+            herdy_warn "Couldn't detect Wayland/X11 (\$XDG_SESSION_TYPE unset) — skipping clipboard tool install."
+            herdy_warn "Install wl-clipboard (Wayland) or xclip (X11) manually if image paste over herdr --remote doesn't work."
+            return 0
+            ;;
+    esac
+
+    if pkg_have "$tool"; then
+        herdy_skip "$pkg already installed"
+    else
+        pkg_install "$pkg"
+        herdy_ok "$pkg installed (needed for herdr's remote_image_paste to read your clipboard)"
     fi
 }
 
