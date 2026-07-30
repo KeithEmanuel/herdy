@@ -34,6 +34,8 @@ source "$HERDY_ROOT/modules/herdr.sh"
 source "$HERDY_ROOT/modules/yazi.sh"
 # shellcheck source=modules/shell.sh
 source "$HERDY_ROOT/modules/shell.sh"
+# shellcheck source=modules/display.sh
+source "$HERDY_ROOT/modules/display.sh"
 # shellcheck source=modules/theme.sh
 source "$HERDY_ROOT/modules/theme.sh"
 # shellcheck source=modules/remote.sh
@@ -73,14 +75,19 @@ fi
 export HERDY_ROLE
 echo
 
+# || true on every step below that has a documented soft-failure path
+# (prints a warning and `return 1` instead of erroring out) — under
+# `set -e`, a bare non-zero return from any of these would otherwise kill
+# the entire script right there, silently skipping everything after it.
 if [[ "$HERDY_ROLE" == "desktop" ]]; then
-    herdy_install_terminal
+    herdy_install_terminal || true
 else
     herdy_skip "Server role — skipping terminal emulator and clipboard tools"
 fi
-herdy_install_herdr
+herdy_install_herdr || true
 herdy_install_yazi
 herdy_install_shell_integration
+herdy_install_virtual_display || true
 herdy_install_theme
 [[ "$HERDY_MODE" == "guided" ]] && herdy_setup_ssh_hosts
 
@@ -95,5 +102,5 @@ gum style "  shell:   open a new terminal, or source your shell's rc file"
 # nesting clone-offers over an SSH connection.
 if [[ -z "${HERDY_IS_CLONE_TARGET:-}" ]]; then
     echo
-    herdy_offer_clone
+    herdy_offer_clone || true
 fi

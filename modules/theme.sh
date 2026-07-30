@@ -128,7 +128,7 @@ herdy_install_theme() {
         choice=$(herdy_choose "Accent color for this machine (pick a different one per machine so you can tell them apart at a glance)" "${labels[@]}")
         accent_name="${choice%% *}"
     fi
-    accent_hex="$(herdy_accent_hex_for_name "$accent_name")"
+    accent_hex="$(herdy_accent_hex_for_name "$accent_name" || true)"
     if [[ -z "$accent_hex" ]]; then
         herdy_warn "Unrecognized accent '$accent_name' — falling back to ${HERDY_ACCENT_NAMES[0]}"
         accent_name="${HERDY_ACCENT_NAMES[0]}"

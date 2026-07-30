@@ -1,0 +1,41 @@
+[Unit]
+Description=Xvfb virtual framebuffer on :99 (X11 clipboard target for xclip)
+Documentation=man:Xvfb(1)
+# Ordering anchor: default.target is held until Xvfb is up, so this unit is a
+# valid After= target for anything that needs DISPLAY. Note that WantedBy
+# is not ordering — a service that actually depends on the display must
+# declare After=xvfb.service (and Requires=) itself. See the drop-in recipe
+# at the bottom.
+Before=default.target
+
+[Service]
+Type=simple
+
+# Clear a stale lock left by an Xvfb that died without cleaning up, which
+# would otherwise make every restart fail with "Server is already active
+# for display". Only removes the lock when the PID recorded inside it is
+# gone, so a live X server on :99 is never stolen out from under its owner.
+ExecStartPre=/bin/sh -c 'p=$(tr -d " " < /tmp/.X99-lock 2>/dev/null); if [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; then rm -f /tmp/.X99-lock /tmp/.X11-unix/X99; fi; exit 0'
+
+# -nolisten tcp: Unix socket only, nothing reachable off-box.
+# -noreset: without it the X server resets when the last client disconnects,
+#   which drops selection ownership — i.e. the clipboard would empty itself
+#   between an xclip write and the next read.
+ExecStart=/usr/bin/Xvfb :99 -screen 0 1x1x8 -nolisten tcp -noreset
+
+# Xvfb speaks no readiness protocol, so Type=simple would report "started"
+# before the socket exists and let dependents race it. Gate on the socket,
+# 5s ceiling.
+ExecStartPost=/bin/sh -c 'i=0; while [ $i -lt 50 ]; do [ -S /tmp/.X11-unix/X99 ] && exit 0; i=$((i+1)); sleep 0.1; done; echo "X99 socket never appeared" >&2; exit 1'
+
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target
+
+# For a future unit that needs the display:
+#   systemctl --user edit <unit>
+#   [Unit]
+#   Requires=xvfb.service
+#   After=xvfb.service

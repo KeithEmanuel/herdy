@@ -76,6 +76,41 @@ Two separate, opt-in features, both in `modules/remote.sh`:
   herdy's normal herdr.sh module (which no-ops if herdr is already present)
   is all that's needed either way.
 
+## Headless clipboard bridge (server role)
+
+Bug found live, in production: image paste over `herdr --remote` wasn't
+working on a real headless server. Root cause — Claude Code's own Ctrl+V
+paste handling (and herdr's remote clipboard bridge) shells out to `xclip`
+on the remote end, and `xclip` needs a live X11 `$DISPLAY` to connect to. A
+headless box has no X server at all, so it fails with `Can't open display`.
+
+`modules/display.sh` fixes this for server-role machines (Linux only — not
+applicable on macOS): installs `Xvfb` + `xclip`, and sets up a tiny fake
+`:99` display purely so X11 selection semantics have somewhere to live —
+nothing is ever actually rendered to it. This isn't a naive `Xvfb :99 &`;
+the systemd `--user` unit (`config/display/xvfb.service`) is copied
+verbatim from the real validated fix, not reinvented, and handles:
+stale-lock cleanup (so a crashed Xvfb doesn't wedge every future restart),
+`-noreset` (so the clipboard doesn't empty itself between an xclip write
+and the next read), and socket-gated readiness (Xvfb has no startup
+protocol systemd can watch natively). `loginctl enable-linger` makes it
+survive logout without needing systemd's system-wide services.
+
+`$DISPLAY` needs to reach both systemd `--user` services (via an
+`environment.d` drop-in) *and* interactive SSH shells, which bypass the
+systemd user manager entirely — herdy sets it as a fish universal variable
+for fish, or exports it from `~/.bash_profile`/`~/.zprofile` for bash/zsh.
+Only the fish path is verified against a live machine; the real reference
+server's shell is fish. bash/zsh are a faithful port, not independently
+tested.
+
+After setup, `herdy_check_virtual_display` (in the same module) verifies
+three things and reports pass/fail on each: `xvfb.service` is active,
+linger is enabled, and `xclip -t TARGETS -o` doesn't report `Can't open
+display` (it's expected to still report `target TARGETS not available` —
+that's success, not failure — the check specifically distinguishes "no
+clipboard content" from "can't connect at all").
+
 ## Known gaps
 
 - If your `~/.config/herdr/config.toml` already has an `[experimental]`
