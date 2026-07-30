@@ -7,6 +7,12 @@
 # server; chafa/ffmpegthumbnailer: confirmed present on the real server).
 # poppler(-utils)/imagemagick package-name mapping across distros is
 # standard but not individually re-verified this session.
+#
+# Fedora is the exception: `dnf install yazi` does NOT resolve (confirmed
+# live against a real fedora:latest/Fedora 44 container — no match in any
+# default repo). The `lihaohong/yazi` COPR does provide it, confirmed live
+# in the same container — installed cleanly and reports the same version
+# (26.5.6) as the real Debian server this repo's yazi.toml came from.
 
 set -euo pipefail
 
@@ -19,7 +25,11 @@ herdy_install_yazi() {
         case "$HERDY_OS" in
             arch)   pkg_install yazi ;;
             debian) pkg_install yazi ;;
-            fedora) pkg_install yazi ;;   # unverified — not tested on a live Fedora box
+            fedora)
+                sudo dnf install -y dnf-plugins-core
+                sudo dnf copr enable -y lihaohong/yazi
+                pkg_install yazi
+                ;;
             macos)  brew install yazi ;;
         esac
         herdy_ok "yazi installed"

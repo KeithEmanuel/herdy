@@ -32,8 +32,15 @@ herdy_install_terminal() {
                 herdy_warn "  https://ghostty.org/docs/install/binary#linux"
                 return 1
                 ;;
-            fedora:kitty)  pkg_install kitty ;;
-            fedora:ghostty) pkg_install ghostty ;;
+            fedora:kitty)  pkg_install kitty ;;   # confirmed live: resolves directly, no extra repo
+            fedora:ghostty)
+                # ghostty isn't in Fedora's own repos (confirmed live against
+                # a real Fedora 44 container). scottames/ghostty COPR does
+                # provide it — confirmed live, installs and runs cleanly.
+                sudo dnf install -y dnf-plugins-core
+                sudo dnf copr enable -y scottames/ghostty
+                pkg_install ghostty
+                ;;
             macos:kitty)   brew install --cask kitty ;;
             macos:ghostty) brew install --cask ghostty ;;
         esac

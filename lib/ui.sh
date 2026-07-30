@@ -25,15 +25,9 @@ herdy_ensure_gum() {
             sudo apt-get install -y gum
             ;;
         dnf)
-            # Same Charm repo, rpm form. Unverified against a live Fedora box —
-            # if this fails, install gum manually per https://github.com/charmbracelet/gum
-            # and re-run.
-            echo '[charm]
-name=Charm
-baseurl=https://repo.charm.sh/yum/
-enabled=1
-gpgcheck=1
-gpgkey=https://repo.charm.sh/yum/gpg.key' | sudo tee /etc/yum.repos.d/charm.repo >/dev/null
+            # Fedora ships gum natively (confirmed live against a real
+            # fedora:latest container, Fedora 44: `dnf install gum` resolves
+            # straight from the `updates` repo — no third-party repo needed).
             sudo dnf install -y gum
             ;;
         *)

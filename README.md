@@ -48,14 +48,20 @@ up anything it *would* clobber (e.g. an existing `yazi.toml`) to
 |---|---|
 | Arch Linux | **Verified live** this session (the machine this was built on) |
 | Debian 13 (trixie) | **Verified live** this session (a real server, herdr/yazi confirmed installed from source repos below) |
-| Fedora | Implemented, **not tested** — no Fedora box available. `dnf` package names for `yazi`/`gum` are best-effort guesses; herdr has no known Fedora repo, so it'll prompt you to install manually from herdr.dev |
+| Fedora | **Verified live** in a real `fedora:latest` (Fedora 44) Docker container. `kitty`, `chafa`, `ffmpegthumbnailer`, `poppler-utils`, `ImageMagick`, and `gum` all resolve directly from Fedora's own repos — no third-party repo needed for any of them. `yazi` does **not** resolve on Fedora; herdy enables the `lihaohong/yazi` COPR first (confirmed working, same 26.5.6 version as the real Debian server). herdr has no known Fedora repo — prompts you to install manually from herdr.dev |
 | macOS | Implemented, **not tested** — no Mac available. Assumes Homebrew; herdr has no known formula, so it'll prompt you to install manually from herdr.dev |
-| kitty | **Verified live** — this is what herdy was built and tested against |
-| Ghostty | Implemented, **not tested** — config syntax ported from kitty's, not confirmed to render correctly |
+| kitty | **Verified live** — this is what herdy was built and tested against, on both Arch and (via Docker) Fedora |
+| Ghostty | **Verified live** in the same Fedora container. Not in Fedora's own repos either — herdy enables the `scottames/ghostty` COPR first (confirmed working, installs and runs). The *config syntax* (colors/font) is still ported from kitty's and not confirmed to render correctly — the container has no display to check that part |
 
-If you hit a gap on Fedora, macOS, or Ghostty, the script fails that one
-step with a clear message and continues — it won't leave your system in a
-half-configured state from a bad guess.
+If you hit a gap on macOS, the script fails that one step with a clear
+message and continues — it won't leave your system in a half-configured
+state from a bad guess.
+
+Docker can't drive herdy's interactive `gum` prompts (no real keyboard
+attached to a container from outside), so the Fedora verification above
+ran the install *functions* directly with `HERDY_MODE=easy` rather than the
+full interactive `install.sh` — same code path a real easy-mode run takes,
+just without a human pressing Enter first.
 
 ## Where herdr's install methods came from
 
