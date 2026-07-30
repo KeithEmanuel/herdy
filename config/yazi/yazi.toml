@@ -1,0 +1,64 @@
+# yazi.toml — image previews via herdr's Kitty graphics passthrough,
+# with a chafa fallback that works even when the protocol path is off.
+
+[mgr]
+# preview = 5/9 of the width. Height is the surplus dimension here: a herdr
+# split gives yazi a tall portrait preview slot (cells are ~1:2), and a
+# landscape photo can never fill that vertically. Width is the only lever
+# worth spending, so it goes to the preview.
+ratio          = [1, 3, 5]
+show_hidden    = false
+show_symlink   = true
+sort_by        = "natural"
+sort_dir_first = true
+
+[preview]
+# Cap the pixel size yazi asks for. Over `herdr --remote` the image data is
+# rendered by the LOCAL client, but the preview is still generated on the
+# remote host and streamed, so keeping this sane keeps directory scrolling
+# responsive.
+#
+# These are a *ceiling on the generated image*, and yazi only downscales —
+# it never upscales a preview to fill the pane. So if the cap lands below
+# the pane's pixel size the image just sits there small. At HiDPI a cell is
+# ~20x40px, which makes even a modest preview column want ~2000px.
+max_width  = 2400
+max_height = 1800
+
+# lanczos3 is the best-looking downscale filter; these are thumbnails of
+# arbitrary photos, so quality matters more than the microseconds saved.
+image_filter  = "lanczos3"
+image_quality = 80
+
+# Debounce before sending preview data. The default is aggressive for a
+# remote link; 80ms means holding j through a photo directory doesn't push
+# a full image for every intermediate file.
+image_delay = 80
+
+[opener]
+# Full-screen image view, bound to Enter on any image (see [open] below).
+#
+# -f kitty is NOT optional. chafa auto-detects the graphics protocol from
+# TERM/KITTY_WINDOW_ID, and a herdr pane exports TERM=xterm-256color with no
+# kitty env vars, so autodetect silently degrades to symbols mode (block
+# characters) even though herdr renders kitty graphics fine. Forcing the
+# format skips the detection entirely.
+#
+# --passthrough none because herdr consumes the escapes itself; it is not a
+# tmux/screen-style wrapper that needs the sequences re-wrapped.
+image = [
+  { run = 'clear; chafa -f kitty --passthrough none --align center,center --margin-bottom 2 %s; printf "[enter to close] "; read _', block = true, desc = "kitty graphics (fullscreen)" },
+  # Second entry, reachable with O (open interactively). Keep it: if the
+  # graphics path ever breaks, this still shows *something*.
+  { run = 'clear; chafa -f symbols %s; printf "\n[enter to close] "; read _', block = true, desc = "chafa symbols (fallback)" },
+]
+
+edit = [
+  { run = '${EDITOR:-micro} %s', block = true, desc = "$EDITOR" },
+]
+
+[open]
+# prepend_rules runs before yazi's built-ins, so this wins for images.
+prepend_rules = [
+  { mime = "image/*", use = "image" },
+]
