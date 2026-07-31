@@ -13,6 +13,17 @@
 # default repo). The `lihaohong/yazi` COPR does provide it, confirmed live
 # in the same container — installed cleanly and reports the same version
 # (26.5.6) as the real Debian server this repo's yazi.toml came from.
+#
+# 7zip/jq/fd/ripgrep/fzf are yazi's own upstream-declared optional deps
+# (`pacman -Si yazi` lists them directly: archive preview, JSON preview,
+# file search, content search, and quick subtree navigation respectively)
+# — not scope creep, yazi documents needing them itself. Package names for
+# 7zip/jq/ripgrep/fzf are identical across Arch/Debian/Fedora, confirmed
+# live on all three. fd is the one exception: Debian's `fd-find` package
+# installs the binary as `fdfind`, not `fd` (a long-standing Debian
+# packaging collision with an unrelated existing `fd` command) — confirmed
+# live on the real server. Symlinked to `fd` in ~/.local/bin so it behaves
+# the same as the other two platforms.
 
 set -euo pipefail
 
@@ -40,30 +51,53 @@ herdy_install_yazi() {
 }
 
 herdy_install_yazi_deps() {
-    local poppler_pkg imagemagick_pkg
+    local poppler_pkg imagemagick_pkg fd_pkg sevenzip_pkg
     case "$HERDY_OS" in
-        arch)   poppler_pkg="poppler";       imagemagick_pkg="imagemagick" ;;
-        debian) poppler_pkg="poppler-utils"; imagemagick_pkg="imagemagick" ;;
-        fedora) poppler_pkg="poppler-utils"; imagemagick_pkg="ImageMagick" ;;
-        macos)  poppler_pkg="poppler";       imagemagick_pkg="imagemagick" ;;
+        arch)   poppler_pkg="poppler";       imagemagick_pkg="imagemagick"; fd_pkg="fd";      sevenzip_pkg="7zip" ;;
+        debian) poppler_pkg="poppler-utils"; imagemagick_pkg="imagemagick"; fd_pkg="fd-find";  sevenzip_pkg="7zip" ;;
+        fedora) poppler_pkg="poppler-utils"; imagemagick_pkg="ImageMagick"; fd_pkg="fd-find";  sevenzip_pkg="7zip" ;;
+        macos)  poppler_pkg="poppler";       imagemagick_pkg="imagemagick"; fd_pkg="fd";       sevenzip_pkg="sevenzip" ;;  # sevenzip formula name unverified — no Mac available
     esac
 
     local to_install=()
     pkg_have chafa || to_install+=("chafa")
     pkg_have ffmpegthumbnailer || to_install+=("ffmpegthumbnailer")
     pkg_have file || to_install+=("file")
+    pkg_have jq || to_install+=("jq")
+    pkg_have rg || to_install+=("ripgrep")
+    pkg_have fzf || to_install+=("fzf")
 
     if [[ ${#to_install[@]} -gt 0 ]]; then
         pkg_install "${to_install[@]}"
     fi
 
-    # poppler and imagemagick use different binary names than package names
-    # (pdftoppm / magick), so check those explicitly instead of pkg_have on
-    # the package name.
+    # poppler, imagemagick, and 7zip use different binary names than package
+    # names (pdftoppm / magick / 7z), so check those explicitly instead of
+    # pkg_have on the package name.
     pkg_have pdftoppm || pkg_install "$poppler_pkg"
     pkg_have magick || pkg_have convert || pkg_install "$imagemagick_pkg"
+    pkg_have 7z || pkg_install "$sevenzip_pkg"
 
-    herdy_ok "preview dependencies installed (chafa, ffmpegthumbnailer, poppler, imagemagick)"
+    herdy_install_fd "$fd_pkg"
+
+    herdy_ok "preview dependencies installed (chafa, ffmpegthumbnailer, poppler, imagemagick, 7zip, jq, fd, ripgrep, fzf)"
+}
+
+herdy_install_fd() {
+    local fd_pkg="$1"
+    pkg_have fd && return 0
+
+    pkg_install "$fd_pkg"
+    pkg_have fd && return 0
+
+    # Debian's fd-find package installs the binary as `fdfind`, not `fd`
+    # (collides with an unrelated pre-existing `fd` command) — confirmed
+    # live. Symlink it so yazi and everything else can just call `fd`.
+    if pkg_have fdfind; then
+        mkdir -p "$HOME/.local/bin"
+        ln -sf "$(command -v fdfind)" "$HOME/.local/bin/fd"
+        herdy_ok "fd installed (as fdfind, symlinked to ~/.local/bin/fd — make sure that's on your PATH)"
+    fi
 }
 
 herdy_configure_yazi() {

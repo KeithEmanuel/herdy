@@ -31,7 +31,12 @@ First prompt is always the mode:
   side by side are visually distinguishable.
 - **yazi** — the file manager, configured for image preview via kitty's
   graphics protocol (with a chafa-symbols fallback), and full-screen image
-  view on Enter.
+  view on Enter. Plus its own upstream-declared optional dependencies —
+  `7zip` (archive preview), `jq` (JSON preview), `fd` (file search),
+  `ripgrep` (content search), `fzf` (quick subtree jump) — confirmed as
+  the correct package names live across Arch/Debian/Fedora, with a
+  symlink workaround for Debian's `fd-find` package installing its binary
+  as `fdfind` instead of `fd`.
 - **The `y` shell function** — wraps `yazi` so quitting it `cd`s your shell
   to wherever you navigated, instead of leaving you back where you started.
   Installed for fish, bash, and/or zsh — your current `$SHELL` in easy mode,
@@ -110,6 +115,45 @@ linger is enabled, and `xclip -t TARGETS -o` doesn't report `Can't open
 display` (it's expected to still report `target TARGETS not available` —
 that's success, not failure — the check specifically distinguishes "no
 clipboard content" from "can't connect at all").
+
+## Testing
+
+```
+tests/run.sh              # fast, offline, safe to run anytime (82 assertions, ~1s)
+tests/docker/fedora.sh    # live package-manager verification, needs Docker (~5-10 min)
+```
+
+`tests/run.sh` runs every `tests/test_*.sh` file, each its own isolated
+subprocess (own `HOME`, own stubbed `gum`/`ssh`/`systemctl`/etc.) so one
+test can never leak state into another — never touches your real `$HOME`,
+never needs sudo or network. Covers: every idempotency guarantee described
+above (re-running never duplicates a marker block or `Host` entry), the
+`kitty_graphics`/accent-rotation/state-file logic, the fd/fdfind Debian
+symlink workaround, the display-check's "can't connect" vs "connects,
+empty clipboard" distinction, and a regression test for a real `set -e`
+bug found this session (see below).
+
+`tests/docker/fedora.sh` is the actual process that found three real wrong
+assumptions this session (`gum`'s third-party repo was unnecessary, `yazi`
+and `ghostty` both needed COPRs I hadn't originally accounted for) — it
+spins up real `fedora:latest` containers and calls the install functions
+directly with `HERDY_MODE=easy`, since the interactive `gum` TUI needs a
+real keyboard that neither Docker nor a script can provide. Re-run it
+after touching any per-OS branch.
+
+**A real bug this test suite caught**: every module function using bare
+`return 1` as an intentional "warn and continue" signal (herdr's
+no-AUR-helper fallback, the Debian-Ghostty fallback, the clone flow's
+unreachable-target guard, the display check) was being called bare in
+`install.sh` under `set -euo pipefail` — meaning hitting any one of those
+documented soft-failure paths would silently kill the *entire* script
+right there, skipping every step after it. That's not hypothetical: it
+would have hit every single Fedora/macOS run, since herdr has no install
+path on either. Fixed by guarding each call site with `|| true`.
+`tests/test_set_e_safety.sh` locks this in — both a minimal repro of the
+failure pattern (so it stays documented for whoever adds the next module)
+and a static check that install.sh's actual known soft-failing call sites
+stay guarded.
 
 ## Known gaps
 
