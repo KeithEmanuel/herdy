@@ -119,13 +119,13 @@ herdy_install_theme() {
         local labels=() i
         for i in "${!HERDY_ACCENT_NAMES[@]}"; do
             if [[ $i -eq 0 ]]; then
-                labels+=("${HERDY_ACCENT_NAMES[$i]} (Solarized default accent — good first pick)")
+                labels+=("${HERDY_ACCENT_NAMES[$i]} — Solarized default, good first pick")
             else
                 labels+=("${HERDY_ACCENT_NAMES[$i]}")
             fi
         done
         local choice
-        choice=$(herdy_choose "Accent color for this machine (pick a different one per machine so you can tell them apart at a glance)" "${labels[@]}")
+        choice=$(herdy_choose "Accent color (pick a different one per machine)" "${labels[@]}")
         accent_name="${choice%% *}"
     fi
     accent_hex="$(herdy_accent_hex_for_name "$accent_name" || true)"

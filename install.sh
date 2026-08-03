@@ -56,8 +56,8 @@ gum style --foreground 3 "Detected: $HERDY_OS ($HERDY_PKG_MANAGER)"
 echo
 
 mode_choice=$(herdy_choose "Setup mode?" \
-    "Easy (recommended defaults: kitty, $HERDY_DEFAULT_FONT, violet accent, your current shell — no further prompts)" \
-    "Guided (choose the terminal, font, accent color, and which shell(s) to configure)")
+    "Easy — recommended defaults, no further prompts" \
+    "Guided — choose terminal, font, accent, shells, extras")
 case "$mode_choice" in
     Easy*)   HERDY_MODE="easy" ;;
     Guided*) HERDY_MODE="guided" ;;
@@ -70,8 +70,8 @@ export HERDY_MODE
 if [[ -z "${HERDY_ROLE:-}" ]]; then
     if [[ "$HERDY_MODE" == "guided" ]]; then
         role_choice=$(herdy_choose "What kind of machine is this?" \
-            "Desktop (default — you'll sit at this machine, use a terminal emulator directly)" \
-            "Server (headless — you'll only reach this machine via herdr --remote from elsewhere; skips installing a terminal emulator)")
+            "Desktop — you'll use a terminal emulator directly here" \
+            "Server — headless, reached only via herdr --remote")
         case "$role_choice" in
             Desktop*) HERDY_ROLE="desktop" ;;
             Server*)  HERDY_ROLE="server" ;;

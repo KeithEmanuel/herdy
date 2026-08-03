@@ -33,7 +33,7 @@ herdy_install_editor() {
     if [[ "${HERDY_MODE:-guided}" == "guided" ]]; then
         local choice
         choice=$(herdy_choose "Editor for yazi's edit keybinding?" \
-            "micro (recommended — agent-first: you'll mostly review/spot-fix, not write for hours; zero learning curve)" \
+            "micro — recommended, agent-first, zero learning curve" \
             "vim" \
             "neovim" \
             "helix")

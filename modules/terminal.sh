@@ -12,7 +12,7 @@ herdy_install_terminal() {
         HERDY_TERMINAL="kitty"
     else
         local term
-        term=$(herdy_choose "Which terminal emulator?" "kitty (recommended — this is what herdy was built and tested against)" "ghostty (best-effort support, untested this cycle)")
+        term=$(herdy_choose "Which terminal emulator?" "kitty — recommended, built/tested against" "ghostty — best-effort, less tested")
         case "$term" in
             kitty*) HERDY_TERMINAL="kitty" ;;
             ghostty*) HERDY_TERMINAL="ghostty" ;;

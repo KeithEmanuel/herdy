@@ -17,9 +17,9 @@ set -euo pipefail
 
 herdy_install_agent_skill() {
     local choice
-    choice=$(herdy_choose "Install an agent-facing description of this dev environment? (so your coding agent knows what tools/API are available, not just you)" \
-        "Claude Code (installs a Skill)" \
-        "Other harness (writes a plain markdown file you can point any harness at)" \
+    choice=$(herdy_choose "Install an agent skill? (tells your coding agent what's here)" \
+        "Claude Code — installs a Skill" \
+        "Other harness — plain markdown file for any tool" \
         "Skip")
 
     case "$choice" in
