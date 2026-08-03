@@ -23,8 +23,9 @@ First prompt is always the mode:
 - **Easy** — kitty, the default Nerd Font, `micro` as the editor, a violet
   herdr accent, and the y() function for whatever your current `$SHELL` is.
   No further prompts.
-- **Guided** — choose the terminal (kitty/Ghostty), the Nerd Font name, the
-  editor (`micro`/vim/neovim/helix), the herdr accent color, which
+- **Guided** — choose the terminal (kitty/Ghostty), the Nerd Font (a
+  curated picker of favorites, or type any other name), the editor
+  (`micro`/vim/neovim/helix), the herdr accent color, which
   shell(s) to install `y()` for (multi-select — useful if you use more than
   one shell, or want it available for both bash and zsh even if fish is
   your daily driver), and whether to install an agent-facing skill (below).
@@ -35,25 +36,39 @@ First prompt is always the mode:
   Dark palette, sane defaults (no audio bell, bottom tab bar, generous
   scrollback), and font-size zoom keys rebound to 0.5pt steps instead of
   kitty's default 2pt jumps.
-- **The default font** (`SauceCodePro Nerd Font Mono` — nerd-fonts'
-  patched Source Code Pro; confirmed via `fc-scan` that the actual
-  fontconfig family name says "Sauce" not "Source", likely to distance
-  the patched font from Adobe's trademark — typing the "obvious" name
-  yourself wouldn't have matched anything) — actually installed, not just
-  referenced. This was an unstated assumption from early in the project
-  (originally defaulted to MesloLGM Nerd Font Mono): `kitty.conf` set
-  `font_family` from the start, but herdy never installed it — it only
-  "worked" because the font predated herdy on both reference machines
-  (same pattern as the `kitty_graphics`/`micro`/`git` gaps below). No
-  clean distro package exists for these fonts on Debian or Fedora, so
-  it's downloaded from
-  [nerd-fonts' GitHub release](https://github.com/ryanoasis/nerd-fonts)
-  the same way on every platform. Only applies to the default — a custom
-  font name typed in guided mode is your own responsibility, same as
-  before. Detection is a direct filesystem check rather than `fc-list`,
-  after finding a real bug where `find`/`fc-list` cache/exit-status
-  quirks could cause a false "not installed" and trigger a needless
-  ~114MB re-download on an already-correctly-configured machine.
+- **The font** — actually installed, not just referenced. This was an
+  unstated assumption from early in the project: `kitty.conf` set
+  `font_family` from the start, but herdy never installed anything — it
+  only "worked" because the font predated herdy on both reference
+  machines (same pattern as the `kitty_graphics`/`micro`/`git` gaps
+  below). Default is `RobotoMono Nerd Font Mono`; guided mode gets a
+  picker (`modules/terminal.sh`'s `herdy_pick_font`) with 7 curated
+  favorites (MesloLGM, Source Code Pro, JetBrains Mono, Fira Code, Hack,
+  Cascadia Code, Comic Shanns Mono) plus a "Custom" option for anything
+  else, which — like before — is your own responsibility to have
+  installed already, since herdy has no source to fetch an arbitrary
+  font from. Every curated entry is auto-installed the same way
+  regardless of pick: downloaded from
+  [nerd-fonts' GitHub release](https://github.com/ryanoasis/nerd-fonts),
+  since none of them have clean distro packages on Debian or Fedora.
+
+  Two real naming gotchas this caught, both confirmed live via `fc-scan`
+  on the actual downloaded font files rather than assumed from filename
+  conventions: nerd-fonts renames its patched Source Code Pro to "Sauce
+  Code Pro" internally, and its patched Cascadia Code to "Caskaydia
+  Cove" — both presumably to distance the heavily-modified/patched font
+  from the original's trademark. Typing either "obvious" name into
+  `kitty.conf` by hand would silently match nothing. Comic Shanns Mono
+  also ships as `.otf`, not `.ttf`, unlike every other entry.
+
+  Detection is a direct filesystem check rather than `fc-list`, after
+  finding a real bug where `find`/`fc-list` cache/exit-status quirks
+  could cause a false "not installed" and trigger a needless ~100MB+
+  re-download on an already-correctly-configured machine. The picker's
+  install step also had to route its status output through stderr
+  specifically — the function's return value (the chosen font name) is
+  captured via `$(herdy_pick_font)`, and without that separation the
+  install messages would corrupt the captured value.
 - **herdr** — the terminal workspace manager itself, plus a Solarized Dark
   theme with a per-machine accent color you pick during setup (violet,
   orange, magenta, cyan, blue, green, yellow, or red), so two herdr sessions
@@ -218,7 +233,7 @@ clipboard content" from "can't connect at all").
 ## Testing
 
 ```
-tests/run.sh              # fast, offline, safe to run anytime (133 assertions, ~1s)
+tests/run.sh              # fast, offline, safe to run anytime (150 assertions, ~1s)
 tests/docker/fedora.sh    # live package-manager verification, needs Docker (~5-10 min)
 ```
 

@@ -53,7 +53,7 @@ rm -rf "$tmp"
 # with the font file present, exactly the condition that broke it.
 tmp="$(herdy_test_tmpdir)"
 mkdir -p "$tmp/real-fonts-dir"
-touch "$tmp/real-fonts-dir/SauceCodeProNerdFontMono-Regular.ttf"
+touch "$tmp/real-fonts-dir/RobotoMonoNerdFontMono-Regular.ttf"
 out="$(
     HERDY_OS=arch
     herdy_step() { :; }
@@ -65,14 +65,82 @@ out="$(
     for d in "$tmp/real-fonts-dir" "$tmp/this-does-not-exist"; do
         [[ -d "$d" ]] && search_dirs+=("$d")
     done
-    if [[ ${#search_dirs[@]} -gt 0 ]] && find "${search_dirs[@]}" -iname "*SauceCodeProNerdFontMono-Regular.ttf" 2>/dev/null | grep -q .; then
+    if [[ ${#search_dirs[@]} -gt 0 ]] && find "${search_dirs[@]}" -iname "*RobotoMonoNerdFontMono-Regular.ttf" 2>/dev/null | grep -q .; then
         echo "DETECTED"
     else
         echo "NOT DETECTED (would trigger a needless re-download)"
     fi
 )"
 assert_contains "font detection: finds a real match even with a nonexistent sibling path (the actual bug)" "$out" "DETECTED"
-assert_file_not_contains "font detection: doesn't falsely report failure" "$tmp/real-fonts-dir/SauceCodeProNerdFontMono-Regular.ttf" "NOT DETECTED"
+assert_file_not_contains "font detection: doesn't falsely report failure" "$tmp/real-fonts-dir/RobotoMonoNerdFontMono-Regular.ttf" "NOT DETECTED"
 rm -rf "$tmp"
+
+# --- font picker: labels stay short enough to survive gum choose's no-wrap truncation ---
+# Real bug caught earlier this session: gum choose has no wrap flag at
+# all and silently truncates anything too long for the terminal width.
+for i in "${!HERDY_FONT_LABELS[@]}"; do
+    label="${HERDY_FONT_LABELS[$i]} — auto-installed"
+    len=${#label}
+    if [[ $len -le 60 ]]; then
+        echo "  ok - font picker label '${HERDY_FONT_LABELS[$i]}' is $len chars (<=60)"
+        HERDY_TEST_PASS=$((HERDY_TEST_PASS + 1))
+    else
+        echo "  FAIL - font picker label '${HERDY_FONT_LABELS[$i]}' is $len chars (>60, will truncate)"
+        HERDY_TEST_FAIL=$((HERDY_TEST_FAIL + 1))
+    fi
+done
+
+# --- font picker: the four parallel arrays stay in sync (same length, no drift) ---
+assert_eq "font picker: FAMILIES array matches LABELS length" "${#HERDY_FONT_LABELS[@]}" "${#HERDY_FONT_FAMILIES[@]}"
+assert_eq "font picker: ASSETS array matches LABELS length" "${#HERDY_FONT_LABELS[@]}" "${#HERDY_FONT_ASSETS[@]}"
+assert_eq "font picker: PREFIXES array matches LABELS length" "${#HERDY_FONT_LABELS[@]}" "${#HERDY_FONT_PREFIXES[@]}"
+assert_eq "font picker: EXTS array matches LABELS length" "${#HERDY_FONT_LABELS[@]}" "${#HERDY_FONT_EXTS[@]}"
+
+# --- font picker: dispatch returns the right family and installs the right one ---
+out="$(
+    herdy_choose() { echo "JetBrainsMono — auto-installed"; }
+    herdy_ensure_font_installed() { echo "INSTALLED:$1:$2:$3:$4" >&2; }
+    herdy_pick_font
+)"
+assert_eq "font picker: dispatch returns the exact family name" "JetBrainsMono Nerd Font Mono" "$out"
+
+# herdy_pick_font redirects herdy_ensure_font_installed's own output to
+# stderr internally (see the >&2 in the function itself) — capture
+# stderr here and discard the real stdout return value, the inverse of
+# every other test in this block.
+install_call="$(
+    herdy_choose() { echo "ComicShannsMono — auto-installed"; }
+    herdy_ensure_font_installed() { echo "INSTALLED:$1:$2:$3:$4"; }
+    herdy_pick_font 2>&1 >/dev/null
+)"
+assert_contains "font picker: installs with the correct asset/prefix/ext (otf, not ttf)" "$install_call" "ComicShannsMono.zip:ComicShannsMonoNerdFontMono:otf"
+
+# --- font picker: status/install messages never leak into the captured return value ---
+out="$(
+    herdy_choose() { echo "Hack — auto-installed"; }
+    herdy_ensure_font_installed() {
+        herdy_step() { echo "step noise"; }
+        herdy_ok() { echo "ok noise"; }
+        herdy_step "should not appear in captured output"
+        herdy_ok "should not appear either"
+    }
+    herdy_pick_font
+)"
+assert_eq "font picker: capture is clean, no status text mixed in" "Hack Nerd Font Mono" "$out"
+
+# --- font picker: Custom option accepts a typed name, falls back to default on blank ---
+out="$(
+    herdy_choose() { echo "Custom — type any font name (must already be installed)"; }
+    gum() { shift; echo "Iosevka Nerd Font Mono"; }
+    herdy_pick_font
+)"
+assert_eq "font picker: custom typed font passes through" "Iosevka Nerd Font Mono" "$out"
+
+out="$(
+    herdy_choose() { echo "Custom — type any font name (must already be installed)"; }
+    gum() { shift; echo ""; }
+    herdy_pick_font
+)"
+assert_eq "font picker: blank custom input falls back to the default" "$HERDY_DEFAULT_FONT" "$out"
 
 herdy_test_summary_and_exit

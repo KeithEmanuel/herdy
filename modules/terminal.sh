@@ -5,15 +5,41 @@
 
 set -euo pipefail
 
-# The nerd-fonts project renames the patched Source Code Pro to "Sauce
-# Code Pro" (likely to distance the heavily-modified/patched font from
-# Adobe's "Source Code Pro" trademark) — confirmed live via `fc-scan` on
-# the actual downloaded font file, not guessed from the filename
-# convention. Typing "SourceCodePro Nerd Font Mono" into kitty.conf
-# yourself would silently not match anything.
-HERDY_DEFAULT_FONT="SauceCodePro Nerd Font Mono"
-HERDY_DEFAULT_FONT_ASSET="SourceCodePro.zip"   # release zip filename still says "Source"
-HERDY_DEFAULT_FONT_FILE_PREFIX="SauceCodeProNerdFontMono"  # ttf filenames say "Sauce"
+# Confirmed live via `fc-scan` on the actual downloaded font file (not
+# guessed from the filename convention) that Roboto Mono's asset/file
+# names and fontconfig family name are all consistent — unlike Source
+# Code Pro, which nerd-fonts renames to "Sauce Code Pro" internally.
+# Also measured live via fontTools (advance width / unitsPerEm from the
+# actual ttf): Roboto Mono is ~0.3% narrower than MesloLGM (the original
+# default) at the same point size — not a meaningful chars-per-line
+# change if you're switching from that.
+HERDY_DEFAULT_FONT="RobotoMono Nerd Font Mono"
+HERDY_DEFAULT_FONT_ASSET="RobotoMono.zip"
+HERDY_DEFAULT_FONT_FILE_PREFIX="RobotoMonoNerdFontMono"
+
+# Curated picker list (guided mode) — every entry verified live via
+# fc-scan on the actual downloaded font file, not assumed from filename
+# conventions. Two real naming gotchas this caught: nerd-fonts renames
+# its patched Source Code Pro to "Sauce Code Pro" internally, and its
+# patched Cascadia Code to "Caskaydia Cove" — both presumably to distance
+# the heavily-modified/patched font from the original's trademark. Typing
+# either "obvious" name into kitty.conf by hand would silently match
+# nothing. Comic Shanns Mono ships as .otf, not .ttf — everything else
+# here is .ttf.
+HERDY_FONT_LABELS=(RobotoMono MesloLGM SauceCodePro JetBrainsMono FiraCode Hack CaskaydiaCove ComicShannsMono)
+HERDY_FONT_FAMILIES=(
+    "RobotoMono Nerd Font Mono"
+    "MesloLGM Nerd Font Mono"
+    "SauceCodePro Nerd Font Mono"
+    "JetBrainsMono Nerd Font Mono"
+    "FiraCode Nerd Font Mono"
+    "Hack Nerd Font Mono"
+    "CaskaydiaCove Nerd Font Mono"
+    "ComicShannsMono Nerd Font Mono"
+)
+HERDY_FONT_ASSETS=(RobotoMono.zip Meslo.zip SourceCodePro.zip JetBrainsMono.zip FiraCode.zip Hack.zip CascadiaCode.zip ComicShannsMono.zip)
+HERDY_FONT_PREFIXES=(RobotoMonoNerdFontMono MesloLGMNerdFontMono SauceCodeProNerdFontMono JetBrainsMonoNerdFontMono FiraCodeNerdFontMono HackNerdFontMono CaskaydiaCoveNerdFontMono ComicShannsMonoNerdFontMono)
+HERDY_FONT_EXTS=(ttf ttf ttf ttf ttf ttf ttf otf)
 
 herdy_install_terminal() {
     if [[ "${HERDY_MODE:-guided}" == "easy" ]]; then
@@ -90,13 +116,15 @@ herdy_install_clipboard_tools() {
     fi
 }
 
-herdy_ensure_default_font_installed() {
-    # Only installs herdy's DEFAULT font — a custom user-typed font name
-    # (guided mode) is the user's own responsibility, since herdy has no
-    # source to fetch an arbitrary font from.
+herdy_ensure_font_installed() {
+    # herdy_ensure_font_installed <family> <release-zip> <file-prefix> <ext>
+    # Only ever called for fonts in the curated list (herdy_pick_font) or
+    # the default — a custom user-typed font name (guided mode) is the
+    # user's own responsibility, since herdy has no source to fetch an
+    # arbitrary font from.
     #
-    # The default font is installed this way rather than assumed present
-    # — the original MesloLGM default predated herdy on both reference
+    # These fonts are installed this way rather than assumed present —
+    # the original MesloLGM default predated herdy on both reference
     # machines (same hidden-assumption pattern as kitty_graphics/micro/git
     # elsewhere this session; a genuinely fresh machine would silently
     # fall back to a non-Nerd Font, breaking herdr's sidebar glyph icons).
@@ -105,15 +133,16 @@ herdy_ensure_default_font_installed() {
     # nor `dnf search meslo` find it, and the obvious Fedora COPR
     # candidates don't provide it). Installed the same way on every
     # platform instead: the official nerd-fonts GitHub release archive —
-    # confirmed live that the "latest" redirect URL resolves and the zip
-    # contains all four style variants needed
-    # (Regular/Bold/Italic/BoldItalic).
+    # confirmed live per-font that the "latest" redirect URL resolves and
+    # the zip contains the expected style variants.
+    local family="$1" asset="$2" prefix="$3" ext="${4:-ttf}"
+
     # Detection is a direct filesystem check, deliberately NOT `fc-list`:
     # confirmed live, reproducibly, that fc-list can false-negative on an
     # already-installed font depending on fontconfig's cache state at the
     # moment it's called — unreliable enough that it would trigger a
-    # needless ~114MB re-download on an already-correctly-configured
-    # machine. A direct file glob has no such caching layer to go stale.
+    # needless re-download on an already-correctly-configured machine.
+    # A direct file glob has no such caching layer to go stale.
     local font_dir candidate_dirs search_dirs=()
     if [[ "$HERDY_OS" == "macos" ]]; then
         font_dir="$HOME/Library/Fonts"
@@ -133,29 +162,73 @@ herdy_ensure_default_font_installed() {
         [[ -d "$d" ]] && search_dirs+=("$d")
     done
 
-    if [[ ${#search_dirs[@]} -gt 0 ]] && find "${search_dirs[@]}" -iname "*${HERDY_DEFAULT_FONT_FILE_PREFIX}-Regular.ttf" 2>/dev/null | grep -q .; then
-        herdy_skip "$HERDY_DEFAULT_FONT already installed"
+    if [[ ${#search_dirs[@]} -gt 0 ]] && find "${search_dirs[@]}" -iname "*${prefix}-Regular.${ext}" 2>/dev/null | grep -q .; then
+        herdy_skip "$family already installed"
         return 0
     fi
 
     [[ "$HERDY_OS" != "macos" ]] && { pkg_have unzip || pkg_install unzip; }
 
-    herdy_step "Installing $HERDY_DEFAULT_FONT (downloading from nerd-fonts' GitHub release)"
+    herdy_step "Installing $family (downloading from nerd-fonts' GitHub release)"
     local tmp_zip
     tmp_zip="$(mktemp --suffix=.zip)"
-    if ! curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/$HERDY_DEFAULT_FONT_ASSET" -o "$tmp_zip"; then
-        herdy_warn "Couldn't download $HERDY_DEFAULT_FONT — install it manually, or pick a different font next run."
+    if ! curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/$asset" -o "$tmp_zip"; then
+        herdy_warn "Couldn't download $family — install it manually, or pick a different font next run."
         rm -f "$tmp_zip"
         return 1
     fi
 
     mkdir -p "$font_dir"
-    unzip -o -j "$tmp_zip" "${HERDY_DEFAULT_FONT_FILE_PREFIX}-*.ttf" -d "$font_dir" >/dev/null
+    unzip -o -j "$tmp_zip" "${prefix}-*.${ext}" -d "$font_dir" >/dev/null
     rm -f "$tmp_zip"
 
     [[ "$HERDY_OS" != "macos" ]] && fc-cache -f "$font_dir" >/dev/null 2>&1
 
-    herdy_ok "$HERDY_DEFAULT_FONT installed to $font_dir"
+    herdy_ok "$family installed to $font_dir"
+}
+
+herdy_ensure_default_font_installed() {
+    herdy_ensure_font_installed "$HERDY_DEFAULT_FONT" "$HERDY_DEFAULT_FONT_ASSET" "$HERDY_DEFAULT_FONT_FILE_PREFIX" ttf
+}
+
+herdy_pick_font() {
+    # Prints the chosen font_family value to stdout — callers should
+    # capture it via $(herdy_pick_font). Everything else this function
+    # does (herdy_choose's interactive UI, herdy_ensure_font_installed's
+    # status messages) goes to stderr/tty instead, specifically so that
+    # capture only ever gets the actual font name back, never status
+    # text mixed in.
+    local labels=() i
+    for i in "${!HERDY_FONT_LABELS[@]}"; do
+        if [[ $i -eq 0 ]]; then
+            labels+=("${HERDY_FONT_LABELS[$i]} — recommended, auto-installed")
+        else
+            labels+=("${HERDY_FONT_LABELS[$i]} — auto-installed")
+        fi
+    done
+    labels+=("Custom — type any font name (must already be installed)")
+
+    local choice
+    choice=$(herdy_choose "Nerd Font for kitty/ghostty?" "${labels[@]}")
+
+    if [[ "$choice" == Custom* ]]; then
+        local font
+        font=$(gum input --placeholder "$HERDY_DEFAULT_FONT" --prompt "Font name: ")
+        echo "${font:-$HERDY_DEFAULT_FONT}"
+        return 0
+    fi
+
+    for i in "${!HERDY_FONT_LABELS[@]}"; do
+        if [[ "$choice" == "${HERDY_FONT_LABELS[$i]}"* ]]; then
+            herdy_ensure_font_installed "${HERDY_FONT_FAMILIES[$i]}" "${HERDY_FONT_ASSETS[$i]}" "${HERDY_FONT_PREFIXES[$i]}" "${HERDY_FONT_EXTS[$i]}" >&2 || true
+            echo "${HERDY_FONT_FAMILIES[$i]}"
+            return 0
+        fi
+    done
+
+    # Unreachable unless HERDY_FONT_LABELS and the choice list drift out
+    # of sync with each other.
+    echo "$HERDY_DEFAULT_FONT"
 }
 
 herdy_ensure_include_line() {
@@ -184,10 +257,10 @@ herdy_configure_kitty() {
     if ! grep -q "^font_family" "$kitty_conf" 2>/dev/null; then
         local font="$HERDY_DEFAULT_FONT"
         if [[ "${HERDY_MODE:-guided}" == "guided" ]]; then
-            font=$(gum input --placeholder "$HERDY_DEFAULT_FONT" --prompt "Nerd Font to use (blank = default, auto-installed; anything else must already be installed): ")
-            font="${font:-$HERDY_DEFAULT_FONT}"
+            font="$(herdy_pick_font)"
+        else
+            herdy_ensure_default_font_installed || true
         fi
-        [[ "$font" == "$HERDY_DEFAULT_FONT" ]] && { herdy_ensure_default_font_installed || true; }
         herdy_ensure_include_line "$kitty_conf" "font_family $font"
     fi
 
@@ -207,10 +280,10 @@ herdy_configure_ghostty() {
     if ! grep -q "^font-family" "$ghostty_conf" 2>/dev/null; then
         local font="$HERDY_DEFAULT_FONT"
         if [[ "${HERDY_MODE:-guided}" == "guided" ]]; then
-            font=$(gum input --placeholder "$HERDY_DEFAULT_FONT" --prompt "Nerd Font to use (blank = default, auto-installed; anything else must already be installed): ")
-            font="${font:-$HERDY_DEFAULT_FONT}"
+            font="$(herdy_pick_font)"
+        else
+            herdy_ensure_default_font_installed || true
         fi
-        [[ "$font" == "$HERDY_DEFAULT_FONT" ]] && { herdy_ensure_default_font_installed || true; }
         herdy_ensure_include_line "$ghostty_conf" "font-family = $font"
     fi
 
