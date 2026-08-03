@@ -3,9 +3,10 @@
 # https://github.com/<you>/herdy
 #
 # Sets up: a terminal emulator (kitty/ghostty), herdr, yazi (with image
-# preview and the y() cd-on-exit function), and a per-machine Solarized
-# Dark + accent-color theme so multiple herdr sessions are visually
-# distinguishable.
+# preview and the y() cd-on-exit function), an editor (micro by default),
+# git tooling (lazygit + delta, bound to prefix+alt+g), and a per-machine
+# Solarized Dark + accent-color theme so multiple herdr sessions are
+# visually distinguishable.
 #
 # Usage: ./install.sh
 
@@ -32,6 +33,10 @@ source "$HERDY_ROOT/modules/terminal.sh"
 source "$HERDY_ROOT/modules/herdr.sh"
 # shellcheck source=modules/yazi.sh
 source "$HERDY_ROOT/modules/yazi.sh"
+# shellcheck source=modules/editor.sh
+source "$HERDY_ROOT/modules/editor.sh"
+# shellcheck source=modules/git.sh
+source "$HERDY_ROOT/modules/git.sh"
 # shellcheck source=modules/shell.sh
 source "$HERDY_ROOT/modules/shell.sh"
 # shellcheck source=modules/display.sh
@@ -86,6 +91,8 @@ else
 fi
 herdy_install_herdr || true
 herdy_install_yazi
+herdy_install_editor
+herdy_install_git_tools
 herdy_install_shell_integration
 herdy_install_virtual_display || true
 herdy_install_theme
@@ -97,6 +104,7 @@ gum style "Restart your terminal (or reload its config) to see everything:"
 gum style "  kitty:   Ctrl+Shift+F5"
 gum style "  herdr:   prefix+shift+r  (default prefix: ctrl+b)"
 gum style "  shell:   open a new terminal, or source your shell's rc file"
+gum style "  git:     prefix+alt+g opens lazygit"
 
 # Skip the clone offer when THIS run is itself a clone target, to avoid
 # nesting clone-offers over an SSH connection.

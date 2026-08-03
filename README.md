@@ -1,9 +1,17 @@
 # herdy
 
 An opinionated setup script for a [herdr](https://herdr.dev)-based terminal
-environment: terminal emulator + herdr + yazi, themed consistently, with a
-distinct accent color per machine so you can tell your panes apart at a
-glance when you're SSH'd between them.
+dev environment — think "VS Code replacement, agent-first": terminal
+emulator + herdr + yazi (file explorer) + an editor + git/diff tooling,
+themed consistently, with a distinct accent color per machine so you can
+tell your panes apart at a glance when you're SSH'd between them.
+
+"Agent-first" shapes a couple of real decisions here, not just a tagline:
+the default editor is `micro` rather than a fully powered-up Neovim/Helix
+setup, because the assumption is an AI coding agent (Claude Code or
+similar, running inside a herdr pane) is doing most of the actual typing —
+a human mostly reviews and spot-fixes, which doesn't need LSP/autocomplete
+nearly as much as a human writing code by hand all day would.
 
 The name: **herd**r + **y**azi — the two things this is actually gluing
 together.
@@ -12,12 +20,14 @@ together.
 
 First prompt is always the mode:
 
-- **Easy** — kitty, the default Nerd Font, a violet herdr accent, and the y()
-  function for whatever your current `$SHELL` is. No further prompts.
+- **Easy** — kitty, the default Nerd Font, `micro` as the editor, a violet
+  herdr accent, and the y() function for whatever your current `$SHELL` is.
+  No further prompts.
 - **Guided** — choose the terminal (kitty/Ghostty), the Nerd Font name, the
-  herdr accent color, and which shell(s) to install `y()` for (multi-select —
-  useful if you use more than one shell, or want it available for both bash
-  and zsh even if fish is your daily driver).
+  editor (`micro`/vim/neovim/helix), the herdr accent color, and which
+  shell(s) to install `y()` for (multi-select — useful if you use more than
+  one shell, or want it available for both bash and zsh even if fish is
+  your daily driver).
 
 ## What it sets up
 
@@ -41,6 +51,20 @@ First prompt is always the mode:
   to wherever you navigated, instead of leaving you back where you started.
   Installed for fish, bash, and/or zsh — your current `$SHELL` in easy mode,
   or a multi-select of whichever you actually use in guided mode.
+- **An editor** — `micro` by default (no prompt in easy mode); guided mode
+  offers vim/neovim/helix instead. If you pick something other than
+  `micro`, `$EDITOR` gets exported (fish universal variable, or
+  `~/.bash_profile`/`~/.zprofile` for bash/zsh) so yazi's edit keybinding
+  (which falls back to `${EDITOR:-micro}`) picks it up. Previously this was
+  an unstated assumption — it only worked because `micro` happened to
+  already be on both reference machines from before herdy existed, not
+  because herdy ever installed it.
+- **git tools** — `lazygit` bound to `prefix+alt+g` as a herdr popup (the
+  pattern herdr's own `--default-config` output uses as its example
+  command, not an arbitrary pick), plus `git-delta` configured as git's
+  diff pager. This is the actual "diffs / source control panel" gap for
+  the VS Code-replacement framing — didn't exist anywhere before. Fedora
+  needs the `atim/lazygit` COPR (no repo package there), confirmed live.
 - **`[experimental] kitty_graphics = true`** — herdr defaults this to
   `false`; without it, yazi's image preview silently doesn't render over
   `herdr --remote`. herdy sets it explicitly (only if you don't already
@@ -119,7 +143,7 @@ clipboard content" from "can't connect at all").
 ## Testing
 
 ```
-tests/run.sh              # fast, offline, safe to run anytime (82 assertions, ~1s)
+tests/run.sh              # fast, offline, safe to run anytime (99 assertions, ~1s)
 tests/docker/fedora.sh    # live package-manager verification, needs Docker (~5-10 min)
 ```
 

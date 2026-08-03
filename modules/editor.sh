@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Ensures a terminal editor is actually installed for yazi's `edit` opener
+# (`${EDITOR:-micro}` in config/yazi/yazi.toml) — previously this was an
+# unstated assumption: it happened to work on both reference machines only
+# because micro was already there from before herdy existed, not because
+# herdy ever installed it. A genuinely fresh machine would hit "command
+# not found" the first time someone pressed the edit keybinding.
+#
+# micro is the default and, in easy mode, the only option — no prompt.
+# Reasoning: this environment is agent-first (Claude Code or similar is
+# doing most of the actual editing inside herdr panes); the human is
+# mostly reviewing/spot-fixing, not writing code by hand for hours. That
+# argues for the simplest thing that works (micro: familiar Ctrl+S/Ctrl+C
+# keybinds, zero config, zero learning curve) over investing in a
+# powered-up editor (Helix/Neovim+LSP) whose main value — autocomplete,
+# LSP diagnostics while typing — mostly matters when a human is doing the
+# primary writing.
+
+set -euo pipefail
+
+HERDY_DEFAULT_EDITOR="micro"
+
+herdy_install_editor() {
+    herdy_step "Installing an editor"
+
+    local editor="$HERDY_DEFAULT_EDITOR"
+    if [[ "${HERDY_MODE:-guided}" == "guided" ]]; then
+        local choice
+        choice=$(herdy_choose "Editor for yazi's edit keybinding?" \
+            "micro (recommended — agent-first: you'll mostly review/spot-fix, not write for hours; zero learning curve)" \
+            "vim" \
+            "neovim" \
+            "helix")
+        editor="${choice%% *}"
+    fi
+
+    if pkg_have "$editor"; then
+        herdy_skip "$editor already installed"
+    else
+        pkg_install "$editor"
+        herdy_ok "$editor installed"
+    fi
+
+    if [[ "$editor" != "$HERDY_DEFAULT_EDITOR" ]]; then
+        herdy_export_editor_for_shells "$editor"
+    fi
+}
+
+herdy_export_editor_for_shells() {
+    local editor="$1" s
+    for s in $(herdy_detect_shells 2>/dev/null || true); do
+        case "$s" in
+            fish)
+                fish -c "set -Ux EDITOR $editor" 2>/dev/null
+                herdy_ok "\$EDITOR=$editor set as a fish universal variable"
+                ;;
+            bash) herdy_export_editor_rc "$HOME/.bash_profile" "$editor" ;;
+            zsh)  herdy_export_editor_rc "$HOME/.zprofile" "$editor" ;;
+        esac
+    done
+}
+
+herdy_export_editor_rc() {
+    local rc="$1" editor="$2"
+    local marker="# >>> herdy EDITOR export >>>"
+    touch "$rc"
+    if grep -qF "$marker" "$rc" 2>/dev/null; then
+        # Re-running with a different editor choice should update it, not
+        # leave a stale duplicate — replace the whole block.
+        sed -i "/# >>> herdy EDITOR export >>>/,/# <<< herdy EDITOR export <<</d" "$rc"
+    fi
+    {
+        echo ""
+        echo "$marker"
+        echo "export EDITOR=$editor"
+        echo "# <<< herdy EDITOR export <<<"
+    } >> "$rc"
+    herdy_ok "\$EDITOR=$editor exported in $rc"
+}

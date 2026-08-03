@@ -52,7 +52,7 @@ run_in_container() {
     docker exec --user keith -w /home/keith/herdy "$CONTAINER" bash -c "$1"
 }
 
-echo "Running desktop-role easy-mode setup (terminal + yazi)..."
+echo "Running desktop-role easy-mode setup (terminal + yazi + editor + git tools)..."
 desktop_out="$(run_in_container '
     set -uo pipefail
     export HERDY_ROOT="$(pwd)"
@@ -63,8 +63,13 @@ desktop_out="$(run_in_container '
     herdy_ensure_gum >/dev/null 2>&1
     source modules/terminal.sh
     source modules/yazi.sh
+    source modules/editor.sh
+    source modules/git.sh
+    source modules/herdr.sh
     herdy_install_terminal
     herdy_install_yazi
+    herdy_install_editor
+    herdy_install_git_tools
 ' 2>&1)"
 
 assert_success "fedora: gum installed" run_in_container "command -v gum"
@@ -77,6 +82,11 @@ assert_success "fedora: jq installed" run_in_container "command -v jq"
 assert_success "fedora: 7zip installed" run_in_container "command -v 7z"
 assert_success "fedora: kitty.conf has herdy's includes" run_in_container "grep -q herdy-theme.conf ~/.config/kitty/kitty.conf"
 assert_success "fedora: yazi.toml installed" run_in_container "grep -q 'image previews' ~/.config/yazi/yazi.toml"
+assert_success "fedora: micro (default editor) installed" run_in_container "command -v micro"
+assert_success "fedora: git installed (implicit dep, was missing before a real bug fix)" run_in_container "command -v git"
+assert_success "fedora: lazygit installed (via atim/lazygit COPR)" run_in_container "command -v lazygit"
+assert_success "fedora: git-delta installed" run_in_container "command -v delta"
+assert_success "fedora: delta configured as git's pager" run_in_container "git config --global core.pager | grep -q delta"
 
 echo
 echo "Running desktop-role easy-mode setup for Ghostty (separate container)..."
