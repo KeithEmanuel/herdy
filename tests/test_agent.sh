@@ -10,6 +10,40 @@ source "$HERDY_ROOT/modules/editor.sh"   # and HERDY_DEFAULT_EDITOR from here
 source "$HERDY_ROOT/modules/agent.sh"
 set +e  # sourced modules set -e; undo it, see helpers.sh header
 
+# --- multi-select dispatch: both harnesses at once (the actual feature request) ---
+tmp="$(herdy_test_tmpdir)"
+(
+    HOME="$tmp"
+    herdy_choose_multi() { printf "Claude Code — installs a Skill\nOther harness — plain markdown file for any tool\n"; }
+    herdy_install_agent_skill
+)
+assert_success "multi-select: both selected -> claude Skill written" test -f "$tmp/.claude/skills/dev-env/SKILL.md"
+assert_success "multi-select: both selected -> generic doc written" test -f "$tmp/.config/herdy/dev-env.md"
+rm -rf "$tmp"
+
+# --- multi-select dispatch: just one ---
+tmp="$(herdy_test_tmpdir)"
+(
+    HOME="$tmp"
+    herdy_choose_multi() { echo "Claude Code — installs a Skill"; }
+    herdy_install_agent_skill
+)
+assert_success "multi-select: claude only -> Skill written" test -f "$tmp/.claude/skills/dev-env/SKILL.md"
+assert_success "multi-select: claude only -> generic doc NOT written" bash -c "[[ ! -f '$tmp/.config/herdy/dev-env.md' ]]"
+rm -rf "$tmp"
+
+# --- multi-select dispatch: selecting nothing means skip, not an error ---
+tmp="$(herdy_test_tmpdir)"
+out="$(
+    HOME="$tmp"
+    herdy_choose_multi() { echo ""; }
+    herdy_skip() { echo "SKIPPED:$1"; }
+    herdy_install_agent_skill
+)"
+assert_contains "multi-select: nothing selected -> skip message, no error" "$out" "SKIPPED"
+assert_success "multi-select: nothing selected -> no files written" bash -c "[[ ! -f '$tmp/.claude/skills/dev-env/SKILL.md' && ! -f '$tmp/.config/herdy/dev-env.md' ]]"
+rm -rf "$tmp"
+
 # --- claude harness: correct target path, valid YAML frontmatter, real values rendered ---
 tmp="$(herdy_test_tmpdir)"
 mkdir -p "$tmp/.config/herdy"

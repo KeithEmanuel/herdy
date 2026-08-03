@@ -109,17 +109,18 @@ Two separate, opt-in features, both in `modules/remote.sh`:
 
 The environment is agent-first — the coding agent should know what it's
 working with, not just the human. Guided mode offers to install an
-agent-facing description of the machine (`modules/agent.sh`):
+agent-facing description of the machine (`modules/agent.sh`), and it's a
+multi-select — pick both if you want them:
 
 - **Claude Code** — installs a proper Skill at
   `~/.claude/skills/dev-env/SKILL.md` (YAML frontmatter + markdown).
 - **Other harness** — writes a plain markdown file to
   `~/.config/herdy/dev-env.md` you can point any harness's context/rules
   mechanism at.
-- **Skip** — does nothing. (This step doesn't run in easy mode at all —
-  writing into a specific AI tool's config directory is more invasive than
-  an `include` line in kitty.conf, and easy mode shouldn't assume every
-  herdy user's harness.)
+- Selecting neither (empty selection) skips it entirely. (This step
+  doesn't run in easy mode at all — writing into a specific AI tool's
+  config directory is more invasive than an `include` line in kitty.conf,
+  and easy mode shouldn't assume every herdy user's harness.)
 
 The doc identifies the machine itself, not just the tools on it: hostname,
 OS (`PRETTY_NAME` from `/etc/os-release`), physical chassis type
@@ -198,7 +199,7 @@ clipboard content" from "can't connect at all").
 ## Testing
 
 ```
-tests/run.sh              # fast, offline, safe to run anytime (125 assertions, ~1s)
+tests/run.sh              # fast, offline, safe to run anytime (131 assertions, ~1s)
 tests/docker/fedora.sh    # live package-manager verification, needs Docker (~5-10 min)
 ```
 

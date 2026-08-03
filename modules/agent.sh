@@ -16,17 +16,25 @@
 set -euo pipefail
 
 herdy_install_agent_skill() {
-    local choice
-    choice=$(herdy_choose "Install an agent skill? (tells your coding agent what's here)" \
-        "Claude Code — installs a Skill" \
-        "Other harness — plain markdown file for any tool" \
-        "Skip")
+    local chosen=()
+    while IFS= read -r c; do [[ -n "$c" ]] && chosen+=("$c"); done < <(
+        herdy_choose_multi "Install agent skill(s)? (space to toggle, enter to confirm; none = skip)" "" \
+            "Claude Code — installs a Skill" \
+            "Other harness — plain markdown file for any tool"
+    )
 
-    case "$choice" in
-        Claude*) herdy_write_agent_skill "claude" ;;
-        Other*)  herdy_write_agent_skill "generic" ;;
-        Skip*)   herdy_skip "Agent skill setup skipped" ;;
-    esac
+    if [[ ${#chosen[@]} -eq 0 ]]; then
+        herdy_skip "Agent skill setup skipped"
+        return 0
+    fi
+
+    local c
+    for c in "${chosen[@]}"; do
+        case "$c" in
+            Claude*) herdy_write_agent_skill "claude" ;;
+            Other*)  herdy_write_agent_skill "generic" ;;
+        esac
+    done
 }
 
 herdy_detect_machine_info() {
