@@ -110,6 +110,18 @@ gum style "  herdr:   prefix+shift+r  (default prefix: ctrl+b)"
 gum style "  shell:   open a new terminal, or source your shell's rc file"
 gum style "  git:     prefix+alt+g opens lazygit"
 
+# Explicit, guaranteed-visible confirmation of what got installed where —
+# the per-step herdy_ok messages during herdy_install_agent_skill can get
+# lost in everything else that scrolls by during a full run, so check
+# again here, in the one place that's still on screen at the very end.
+claude_skill="$HOME/.claude/skills/dev-env/SKILL.md"
+generic_skill="$HOME/.config/herdy/dev-env.md"
+if [[ -f "$claude_skill" || -f "$generic_skill" ]]; then
+    gum style "  agent skill(s) installed:"
+    [[ -f "$claude_skill" ]]  && gum style "    - $claude_skill"
+    [[ -f "$generic_skill" ]] && gum style "    - $generic_skill"
+fi
+
 # Skip the clone offer when THIS run is itself a clone target, to avoid
 # nesting clone-offers over an SSH connection.
 if [[ -z "${HERDY_IS_CLONE_TARGET:-}" ]]; then

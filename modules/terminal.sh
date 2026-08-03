@@ -82,6 +82,74 @@ herdy_install_clipboard_tools() {
     fi
 }
 
+herdy_ensure_default_font_installed() {
+    # Only installs herdy's DEFAULT font — a custom user-typed font name
+    # (guided mode) is the user's own responsibility, since herdy has no
+    # source to fetch an arbitrary font from.
+    #
+    # MesloLGM Nerd Font Mono was set in kitty.conf from the start of
+    # this project but never actually installed — confirmed live it
+    # predates herdy on both reference machines (same hidden-assumption
+    # pattern as kitty_graphics/micro/git earlier this session; a
+    # genuinely fresh machine would silently fall back to a non-Nerd
+    # Font, breaking herdr's sidebar glyph icons). No clean distro
+    # package exists on Debian/Fedora either (confirmed live: neither
+    # `apt-cache search meslo` nor `dnf search meslo` find it, and the
+    # obvious Fedora COPR candidates don't provide it). Installed the
+    # same way on every platform instead: the official nerd-fonts GitHub
+    # release archive — confirmed live that the "latest" redirect URL
+    # resolves and the zip contains all four style variants needed
+    # (Regular/Bold/Italic/BoldItalic).
+    # Detection is a direct filesystem check, deliberately NOT `fc-list`:
+    # confirmed live, reproducibly, that fc-list can false-negative on an
+    # already-installed font depending on fontconfig's cache state at the
+    # moment it's called — unreliable enough that it would trigger a
+    # needless ~114MB re-download on an already-correctly-configured
+    # machine. A direct file glob has no such caching layer to go stale.
+    local font_dir candidate_dirs search_dirs=()
+    if [[ "$HERDY_OS" == "macos" ]]; then
+        font_dir="$HOME/Library/Fonts"
+        candidate_dirs=("$HOME/Library/Fonts" "/Library/Fonts" "/System/Library/Fonts")
+    else
+        font_dir="$HOME/.local/share/fonts"
+        candidate_dirs=("/usr/share/fonts" "/usr/local/share/fonts" "$HOME/.local/share/fonts" "$HOME/.fonts")
+    fi
+    # Only search dirs that actually exist: `find` (and `bfs`, this
+    # machine's `find` — confirmed live) returns non-zero for a
+    # nonexistent path even while still searching the other valid ones,
+    # and under `pipefail` that non-zero exit propagates through the pipe
+    # below regardless of whether grep found a real match — turning a
+    # correct "already installed" case into a false negative every time.
+    local d
+    for d in "${candidate_dirs[@]}"; do
+        [[ -d "$d" ]] && search_dirs+=("$d")
+    done
+
+    if [[ ${#search_dirs[@]} -gt 0 ]] && find "${search_dirs[@]}" -iname "*MesloLGMNerdFontMono-Regular.ttf" 2>/dev/null | grep -q .; then
+        herdy_skip "$HERDY_DEFAULT_FONT already installed"
+        return 0
+    fi
+
+    [[ "$HERDY_OS" != "macos" ]] && { pkg_have unzip || pkg_install unzip; }
+
+    herdy_step "Installing $HERDY_DEFAULT_FONT (downloading from nerd-fonts' GitHub release)"
+    local tmp_zip
+    tmp_zip="$(mktemp --suffix=.zip)"
+    if ! curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Meslo.zip" -o "$tmp_zip"; then
+        herdy_warn "Couldn't download $HERDY_DEFAULT_FONT — install it manually, or pick a different font next run."
+        rm -f "$tmp_zip"
+        return 1
+    fi
+
+    mkdir -p "$font_dir"
+    unzip -o -j "$tmp_zip" "MesloLGMNerdFontMono-*.ttf" -d "$font_dir" >/dev/null
+    rm -f "$tmp_zip"
+
+    [[ "$HERDY_OS" != "macos" ]] && fc-cache -f "$font_dir" >/dev/null 2>&1
+
+    herdy_ok "$HERDY_DEFAULT_FONT installed to $font_dir"
+}
+
 herdy_ensure_include_line() {
     # herdy_ensure_include_line <config-file> <include-line>
     local conf="$1" line="$2"
@@ -108,9 +176,10 @@ herdy_configure_kitty() {
     if ! grep -q "^font_family" "$kitty_conf" 2>/dev/null; then
         local font="$HERDY_DEFAULT_FONT"
         if [[ "${HERDY_MODE:-guided}" == "guided" ]]; then
-            font=$(gum input --placeholder "$HERDY_DEFAULT_FONT" --prompt "Nerd Font to use (must already be installed): ")
+            font=$(gum input --placeholder "$HERDY_DEFAULT_FONT" --prompt "Nerd Font to use (blank = default, auto-installed; anything else must already be installed): ")
             font="${font:-$HERDY_DEFAULT_FONT}"
         fi
+        [[ "$font" == "$HERDY_DEFAULT_FONT" ]] && { herdy_ensure_default_font_installed || true; }
         herdy_ensure_include_line "$kitty_conf" "font_family $font"
     fi
 
@@ -130,9 +199,10 @@ herdy_configure_ghostty() {
     if ! grep -q "^font-family" "$ghostty_conf" 2>/dev/null; then
         local font="$HERDY_DEFAULT_FONT"
         if [[ "${HERDY_MODE:-guided}" == "guided" ]]; then
-            font=$(gum input --placeholder "$HERDY_DEFAULT_FONT" --prompt "Nerd Font to use (must already be installed): ")
+            font=$(gum input --placeholder "$HERDY_DEFAULT_FONT" --prompt "Nerd Font to use (blank = default, auto-installed; anything else must already be installed): ")
             font="${font:-$HERDY_DEFAULT_FONT}"
         fi
+        [[ "$font" == "$HERDY_DEFAULT_FONT" ]] && { herdy_ensure_default_font_installed || true; }
         herdy_ensure_include_line "$ghostty_conf" "font-family = $font"
     fi
 

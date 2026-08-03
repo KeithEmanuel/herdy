@@ -35,6 +35,20 @@ First prompt is always the mode:
   Dark palette, sane defaults (no audio bell, bottom tab bar, generous
   scrollback), and font-size zoom keys rebound to 0.5pt steps instead of
   kitty's default 2pt jumps.
+- **The default font** (MesloLGM Nerd Font Mono) — actually installed, not
+  just referenced. This was an unstated assumption from early in the
+  project: `kitty.conf` set `font_family` to it from the start, but herdy
+  never installed it — it only "worked" because the font predated herdy on
+  both reference machines (same pattern as the `kitty_graphics`/`micro`/
+  `git` gaps below). No clean distro package exists for it on Debian or
+  Fedora, so it's downloaded from
+  [nerd-fonts' GitHub release](https://github.com/ryanoasis/nerd-fonts)
+  the same way on every platform. Only applies to the default — a custom
+  font name typed in guided mode is your own responsibility, same as
+  before. Detection is a direct filesystem check rather than `fc-list`,
+  after finding a real bug where `find`/`fc-list` cache/exit-status
+  quirks could cause a false "not installed" and trigger a needless
+  ~114MB re-download on an already-correctly-configured machine.
 - **herdr** — the terminal workspace manager itself, plus a Solarized Dark
   theme with a per-machine accent color you pick during setup (violet,
   orange, magenta, cyan, blue, green, yellow, or red), so two herdr sessions
@@ -199,7 +213,7 @@ clipboard content" from "can't connect at all").
 ## Testing
 
 ```
-tests/run.sh              # fast, offline, safe to run anytime (131 assertions, ~1s)
+tests/run.sh              # fast, offline, safe to run anytime (133 assertions, ~1s)
 tests/docker/fedora.sh    # live package-manager verification, needs Docker (~5-10 min)
 ```
 

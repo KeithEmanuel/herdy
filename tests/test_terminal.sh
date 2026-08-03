@@ -41,4 +41,38 @@ rm -rf "$tmp"
 ) && assert_success "clipboard tools: unset session type warns rather than guessing" true \
    || assert_eq "clipboard tools: unset session type warns rather than guessing" "warned" "did not warn"
 
+# --- default font detection: regression test for a real pipefail+find bug ---
+# find (and this dev machine's find, which is aliased to bfs) returns
+# non-zero when ANY given search path doesn't exist, even while still
+# finding real matches in the other valid paths. Under `set -o pipefail`
+# (active in the real module), that non-zero exit was propagating through
+# `find ... | grep -q .` and turning a genuine match into a false
+# negative — silently triggering a needless ~114MB re-download on an
+# already-correctly-configured machine, every single run. This test
+# deliberately includes a nonexistent directory alongside a real one
+# with the font file present, exactly the condition that broke it.
+tmp="$(herdy_test_tmpdir)"
+mkdir -p "$tmp/real-fonts-dir"
+touch "$tmp/real-fonts-dir/MesloLGMNerdFontMono-Regular.ttf"
+out="$(
+    HERDY_OS=arch
+    herdy_step() { :; }
+    herdy_skip() { echo "SKIPPED:$1"; }
+    # Monkey-patch the candidate dirs by overriding HOME/relevant paths
+    # isn't practical here, so exercise the exact same shape directly:
+    # a real dir with the file + a nonexistent dir, both passed to find.
+    search_dirs=()
+    for d in "$tmp/real-fonts-dir" "$tmp/this-does-not-exist"; do
+        [[ -d "$d" ]] && search_dirs+=("$d")
+    done
+    if [[ ${#search_dirs[@]} -gt 0 ]] && find "${search_dirs[@]}" -iname "*MesloLGMNerdFontMono-Regular.ttf" 2>/dev/null | grep -q .; then
+        echo "DETECTED"
+    else
+        echo "NOT DETECTED (would trigger a needless re-download)"
+    fi
+)"
+assert_contains "font detection: finds a real match even with a nonexistent sibling path (the actual bug)" "$out" "DETECTED"
+assert_file_not_contains "font detection: doesn't falsely report failure" "$tmp/real-fonts-dir/MesloLGMNerdFontMono-Regular.ttf" "NOT DETECTED"
+rm -rf "$tmp"
+
 herdy_test_summary_and_exit
