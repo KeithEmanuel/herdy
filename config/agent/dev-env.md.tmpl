@@ -1,29 +1,30 @@
-# This machine's dev environment (via herdy)
+# This machine's dev environment
 
-This machine's terminal environment was set up by herdy, an opinionated
-herdr-based dev environment. Assume this is what's available unless told
-otherwise.
+This machine runs inside [herdr](https://herdr.dev/) — a terminal
+workspace manager built for AI coding agents. Docs: https://herdr.dev/.
+Assume the following is available unless told otherwise.
 
 ## Role and identity
 
 - Role: {{ROLE}} ({{ROLE_DESCRIPTION}})
-- herdr accent color: {{ACCENT_NAME}} — if you're aware of other herdr
+- Accent color: {{ACCENT_NAME}} — if you're aware of other herdr
   panes/machines, this color is how a human tells this one apart from
   others at a glance.
 
 ## Tools available
 
-- **yazi** — terminal file manager. `y` (a shell function, not just
-  `yazi`) launches it and `cd`s the shell to wherever was navigated to on
-  exit. Image files preview inline via the kitty graphics protocol; Enter
-  on an image opens it fullscreen.
+- **yazi** ([docs](https://yazi-rs.github.io/)) — terminal file manager.
+  `y` (a shell function, not just `yazi`) launches it and `cd`s the shell
+  to wherever was navigated to on exit. Image files preview inline via
+  the kitty graphics protocol; Enter on an image opens it fullscreen.
 - **{{EDITOR}}** — the configured editor (`$EDITOR`, and yazi's
   Enter-to-edit action).{{EDITOR_NOTE}}
-- **lazygit** — full git TUI (diff view, staging, commit, branch, log).
-  Bound to `prefix+alt+g` as a herdr popup. Plain `git diff` / `git log -p`
-  are also readable directly — delta is configured as git's pager
-  (syntax-highlighted diffs), so you don't need lazygit just to read a
-  diff.
+- **[lazygit](https://github.com/jesseduffield/lazygit)** — full git TUI
+  (diff view, staging, commit, branch, log). Bound to `prefix+alt+g` as a
+  herdr popup. Plain `git diff` / `git log -p` are also readable directly
+  — [delta](https://github.com/dandavison/delta) is configured as git's
+  pager (syntax-highlighted diffs), so you don't need lazygit just to
+  read a diff.
 - **ripgrep (`rg`), fd, fzf, jq, 7z** — standard search/archive/JSON
   tooling, all present.
 

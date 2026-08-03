@@ -75,10 +75,10 @@ herdy_write_agent_skill() {
     local harness="$1" target frontmatter
 
     if [[ "$harness" == "claude" ]]; then
-        target="$HOME/.claude/skills/herdy-dev-env/SKILL.md"
+        target="$HOME/.claude/skills/dev-env/SKILL.md"
         frontmatter='---
-name: herdy-dev-env
-description: Describes this machine'"'"'s herdr-based dev environment (yazi, editor, git tools) and how to use herdr'"'"'s live JSON-RPC socket API to inspect or coordinate with sibling agent panes. Load when editing files, working with git, or when awareness of other running agents would help.
+name: dev-env
+description: Describes this machine'"'"'s dev environment (file manager, editor, git tools) and how to use the terminal workspace manager'"'"'s live JSON-RPC socket API to inspect or coordinate with sibling agent panes. Load when editing files, working with git, or when awareness of other running agents would help.
 ---'
     else
         target="$HOME/.config/herdy/dev-env.md"

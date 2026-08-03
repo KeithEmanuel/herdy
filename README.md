@@ -112,7 +112,7 @@ working with, not just the human. Guided mode offers to install an
 agent-facing description of the machine (`modules/agent.sh`):
 
 - **Claude Code** — installs a proper Skill at
-  `~/.claude/skills/herdy-dev-env/SKILL.md` (YAML frontmatter + markdown).
+  `~/.claude/skills/dev-env/SKILL.md` (YAML frontmatter + markdown).
 - **Other harness** — writes a plain markdown file to
   `~/.config/herdy/dev-env.md` you can point any harness's context/rules
   mechanism at.

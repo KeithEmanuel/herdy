@@ -15,10 +15,10 @@ tmp="$(herdy_test_tmpdir)"
 mkdir -p "$tmp/.config/herdy"
 printf "HERDY_LAST_ACCENT_NAME=orange\nHERDY_LAST_EDITOR=helix\n" > "$tmp/.config/herdy/state"
 HOME="$tmp" HERDY_ROLE=server herdy_write_agent_skill claude
-target="$tmp/.claude/skills/herdy-dev-env/SKILL.md"
+target="$tmp/.claude/skills/dev-env/SKILL.md"
 assert_success "claude: SKILL.md written to the right path" test -f "$target"
 assert_file_contains "claude: has YAML frontmatter opening" "$target" "---"
-assert_file_contains "claude: has a name field" "$target" "name: herdy-dev-env"
+assert_file_contains "claude: has a name field" "$target" "name: dev-env"
 assert_file_contains "claude: has a description field" "$target" "description:"
 assert_file_contains "claude: reflects the actual chosen accent" "$target" "orange"
 assert_file_contains "claude: reflects the actual chosen editor" "$target" "helix"
@@ -30,7 +30,7 @@ rm -rf "$tmp"
 # --- claude harness: frontmatter renders as valid multi-line YAML, not mangled by sed ---
 tmp="$(herdy_test_tmpdir)"
 HOME="$tmp" HERDY_ROLE=desktop herdy_write_agent_skill claude
-target="$tmp/.claude/skills/herdy-dev-env/SKILL.md"
+target="$tmp/.claude/skills/dev-env/SKILL.md"
 first_line="$(head -1 "$target")"
 assert_eq "claude: frontmatter starts on line 1 (not mangled/misplaced)" "---" "$first_line"
 frontmatter_lines="$(sed -n '1,/^---$/p' "$target" | sed '1d;$d' | wc -l)"
@@ -49,7 +49,7 @@ HOME="$tmp" HERDY_ROLE=desktop herdy_write_agent_skill generic
 target="$tmp/.config/herdy/dev-env.md"
 assert_success "generic: written to the right path" test -f "$target"
 first_line="$(head -1 "$target")"
-assert_eq "generic: no frontmatter — starts directly with the heading" "# This machine's dev environment (via herdy)" "$first_line"
+assert_eq "generic: no frontmatter — starts directly with the heading" "# This machine's dev environment" "$first_line"
 rm -rf "$tmp"
 
 # --- default editor (micro) gets the agent-first explanation; non-default doesn't ---
@@ -69,7 +69,7 @@ rm -rf "$tmp"
 tmp="$(herdy_test_tmpdir)"
 HOME="$tmp" HERDY_ROLE=desktop herdy_write_agent_skill claude
 HOME="$tmp" HERDY_ROLE=desktop herdy_write_agent_skill claude
-assert_success "re-run: backup file created" test -f "$tmp/.claude/skills/herdy-dev-env/SKILL.md.pre-herdy"
+assert_success "re-run: backup file created" test -f "$tmp/.claude/skills/dev-env/SKILL.md.pre-herdy"
 rm -rf "$tmp"
 
 herdy_test_summary_and_exit
