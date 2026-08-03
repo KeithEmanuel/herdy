@@ -16,6 +16,13 @@ nearly as much as a human writing code by hand all day would.
 The name: **herd**r + **y**azi — the two things this is actually gluing
 together.
 
+New to this as a daily driver? [`workshop/`](workshop/) is a 5-module
+read-through covering the actual VS Code-replacement workflow — panes and
+tabs, the file browser, editing/git, remote work, and working alongside a
+coding agent. Every keybinding in it is pulled from the real defaults
+(herdr's own `--default-config`, yazi's actual shipped keymap source),
+not written from memory.
+
 ## Easy vs guided
 
 First prompt is always the mode:
@@ -244,7 +251,7 @@ clipboard content" from "can't connect at all").
 ## Testing
 
 ```
-tests/run.sh              # fast, offline, safe to run anytime (158 assertions, ~1s)
+tests/run.sh              # fast, offline, safe to run anytime (166 assertions, ~1s)
 tests/docker/fedora.sh    # live package-manager verification, needs Docker (~5-10 min)
 ```
 
@@ -354,13 +361,22 @@ checks for existing state first.
 ## Layout
 
 ```
-install.sh          entrypoint — sources lib/ and modules/, runs them in order
-lib/os.sh            OS + package-manager detection, pkg_install() abstraction
+install.sh            entrypoint — sources lib/ and modules/, runs them in order
+lib/os.sh             OS + package-manager detection, pkg_install() abstraction
 lib/ui.sh             gum wrappers + self-bootstrap
-modules/terminal.sh   kitty/ghostty install + config
+modules/terminal.sh   kitty/ghostty install + config, font picker/installer
 modules/herdr.sh      herdr install (per-OS, see above)
-modules/yazi.sh       yazi + preview deps (chafa, ffmpegthumbnailer, poppler, imagemagick)
+modules/yazi.sh       yazi + preview/search deps (chafa, ffmpegthumbnailer, poppler,
+                      imagemagick, 7zip, jq, fd, ripgrep, fzf)
+modules/editor.sh     editor install (micro default, or vim/neovim/helix)
+modules/git.sh        lazygit + delta, herdr popup keybinding
 modules/shell.sh      the y() function, per-shell
+modules/display.sh    headless clipboard bridge (Xvfb + xclip), server role only
 modules/theme.sh      herdr accent picker + config.toml merge
+modules/agent.sh      agent skill install (Claude Code / pi / Codex / generic)
+modules/remote.sh     SSH host shortcuts + clone-to-another-machine
 config/               the actual config files/snippets each module installs
+tests/                fast offline test suite (tests/run.sh) + live Fedora
+                      Docker verification (tests/docker/fedora.sh)
+workshop/             5-module read-through of the resulting environment
 ```

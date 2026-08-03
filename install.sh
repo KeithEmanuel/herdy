@@ -109,6 +109,7 @@ gum style "  kitty:   Ctrl+Shift+F5"
 gum style "  herdr:   prefix+shift+r  (default prefix: ctrl+b)"
 gum style "  shell:   open a new terminal, or source your shell's rc file"
 gum style "  git:     prefix+alt+g opens lazygit"
+gum style "  new here? $HERDY_ROOT/workshop/README.md walks through it all"
 
 # Explicit, guaranteed-visible confirmation of what got installed where —
 # the per-step herdy_ok messages during herdy_install_agent_skill can get
