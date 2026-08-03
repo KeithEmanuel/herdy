@@ -53,7 +53,7 @@ rm -rf "$tmp"
 # with the font file present, exactly the condition that broke it.
 tmp="$(herdy_test_tmpdir)"
 mkdir -p "$tmp/real-fonts-dir"
-touch "$tmp/real-fonts-dir/MesloLGMNerdFontMono-Regular.ttf"
+touch "$tmp/real-fonts-dir/SauceCodeProNerdFontMono-Regular.ttf"
 out="$(
     HERDY_OS=arch
     herdy_step() { :; }
@@ -65,14 +65,14 @@ out="$(
     for d in "$tmp/real-fonts-dir" "$tmp/this-does-not-exist"; do
         [[ -d "$d" ]] && search_dirs+=("$d")
     done
-    if [[ ${#search_dirs[@]} -gt 0 ]] && find "${search_dirs[@]}" -iname "*MesloLGMNerdFontMono-Regular.ttf" 2>/dev/null | grep -q .; then
+    if [[ ${#search_dirs[@]} -gt 0 ]] && find "${search_dirs[@]}" -iname "*SauceCodeProNerdFontMono-Regular.ttf" 2>/dev/null | grep -q .; then
         echo "DETECTED"
     else
         echo "NOT DETECTED (would trigger a needless re-download)"
     fi
 )"
 assert_contains "font detection: finds a real match even with a nonexistent sibling path (the actual bug)" "$out" "DETECTED"
-assert_file_not_contains "font detection: doesn't falsely report failure" "$tmp/real-fonts-dir/MesloLGMNerdFontMono-Regular.ttf" "NOT DETECTED"
+assert_file_not_contains "font detection: doesn't falsely report failure" "$tmp/real-fonts-dir/SauceCodeProNerdFontMono-Regular.ttf" "NOT DETECTED"
 rm -rf "$tmp"
 
 herdy_test_summary_and_exit

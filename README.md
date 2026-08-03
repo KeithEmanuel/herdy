@@ -35,13 +35,18 @@ First prompt is always the mode:
   Dark palette, sane defaults (no audio bell, bottom tab bar, generous
   scrollback), and font-size zoom keys rebound to 0.5pt steps instead of
   kitty's default 2pt jumps.
-- **The default font** (MesloLGM Nerd Font Mono) — actually installed, not
-  just referenced. This was an unstated assumption from early in the
-  project: `kitty.conf` set `font_family` to it from the start, but herdy
-  never installed it — it only "worked" because the font predated herdy on
-  both reference machines (same pattern as the `kitty_graphics`/`micro`/
-  `git` gaps below). No clean distro package exists for it on Debian or
-  Fedora, so it's downloaded from
+- **The default font** (`SauceCodePro Nerd Font Mono` — nerd-fonts'
+  patched Source Code Pro; confirmed via `fc-scan` that the actual
+  fontconfig family name says "Sauce" not "Source", likely to distance
+  the patched font from Adobe's trademark — typing the "obvious" name
+  yourself wouldn't have matched anything) — actually installed, not just
+  referenced. This was an unstated assumption from early in the project
+  (originally defaulted to MesloLGM Nerd Font Mono): `kitty.conf` set
+  `font_family` from the start, but herdy never installed it — it only
+  "worked" because the font predated herdy on both reference machines
+  (same pattern as the `kitty_graphics`/`micro`/`git` gaps below). No
+  clean distro package exists for these fonts on Debian or Fedora, so
+  it's downloaded from
   [nerd-fonts' GitHub release](https://github.com/ryanoasis/nerd-fonts)
   the same way on every platform. Only applies to the default — a custom
   font name typed in guided mode is your own responsibility, same as

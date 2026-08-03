@@ -5,7 +5,15 @@
 
 set -euo pipefail
 
-HERDY_DEFAULT_FONT="MesloLGM Nerd Font Mono"
+# The nerd-fonts project renames the patched Source Code Pro to "Sauce
+# Code Pro" (likely to distance the heavily-modified/patched font from
+# Adobe's "Source Code Pro" trademark) — confirmed live via `fc-scan` on
+# the actual downloaded font file, not guessed from the filename
+# convention. Typing "SourceCodePro Nerd Font Mono" into kitty.conf
+# yourself would silently not match anything.
+HERDY_DEFAULT_FONT="SauceCodePro Nerd Font Mono"
+HERDY_DEFAULT_FONT_ASSET="SourceCodePro.zip"   # release zip filename still says "Source"
+HERDY_DEFAULT_FONT_FILE_PREFIX="SauceCodeProNerdFontMono"  # ttf filenames say "Sauce"
 
 herdy_install_terminal() {
     if [[ "${HERDY_MODE:-guided}" == "easy" ]]; then
@@ -87,18 +95,18 @@ herdy_ensure_default_font_installed() {
     # (guided mode) is the user's own responsibility, since herdy has no
     # source to fetch an arbitrary font from.
     #
-    # MesloLGM Nerd Font Mono was set in kitty.conf from the start of
-    # this project but never actually installed — confirmed live it
-    # predates herdy on both reference machines (same hidden-assumption
-    # pattern as kitty_graphics/micro/git earlier this session; a
-    # genuinely fresh machine would silently fall back to a non-Nerd
-    # Font, breaking herdr's sidebar glyph icons). No clean distro
-    # package exists on Debian/Fedora either (confirmed live: neither
-    # `apt-cache search meslo` nor `dnf search meslo` find it, and the
-    # obvious Fedora COPR candidates don't provide it). Installed the
-    # same way on every platform instead: the official nerd-fonts GitHub
-    # release archive — confirmed live that the "latest" redirect URL
-    # resolves and the zip contains all four style variants needed
+    # The default font is installed this way rather than assumed present
+    # — the original MesloLGM default predated herdy on both reference
+    # machines (same hidden-assumption pattern as kitty_graphics/micro/git
+    # elsewhere this session; a genuinely fresh machine would silently
+    # fall back to a non-Nerd Font, breaking herdr's sidebar glyph icons).
+    # No clean distro package exists on Debian/Fedora for these fonts
+    # either (confirmed live for Meslo: neither `apt-cache search meslo`
+    # nor `dnf search meslo` find it, and the obvious Fedora COPR
+    # candidates don't provide it). Installed the same way on every
+    # platform instead: the official nerd-fonts GitHub release archive —
+    # confirmed live that the "latest" redirect URL resolves and the zip
+    # contains all four style variants needed
     # (Regular/Bold/Italic/BoldItalic).
     # Detection is a direct filesystem check, deliberately NOT `fc-list`:
     # confirmed live, reproducibly, that fc-list can false-negative on an
@@ -125,7 +133,7 @@ herdy_ensure_default_font_installed() {
         [[ -d "$d" ]] && search_dirs+=("$d")
     done
 
-    if [[ ${#search_dirs[@]} -gt 0 ]] && find "${search_dirs[@]}" -iname "*MesloLGMNerdFontMono-Regular.ttf" 2>/dev/null | grep -q .; then
+    if [[ ${#search_dirs[@]} -gt 0 ]] && find "${search_dirs[@]}" -iname "*${HERDY_DEFAULT_FONT_FILE_PREFIX}-Regular.ttf" 2>/dev/null | grep -q .; then
         herdy_skip "$HERDY_DEFAULT_FONT already installed"
         return 0
     fi
@@ -135,14 +143,14 @@ herdy_ensure_default_font_installed() {
     herdy_step "Installing $HERDY_DEFAULT_FONT (downloading from nerd-fonts' GitHub release)"
     local tmp_zip
     tmp_zip="$(mktemp --suffix=.zip)"
-    if ! curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Meslo.zip" -o "$tmp_zip"; then
+    if ! curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/$HERDY_DEFAULT_FONT_ASSET" -o "$tmp_zip"; then
         herdy_warn "Couldn't download $HERDY_DEFAULT_FONT — install it manually, or pick a different font next run."
         rm -f "$tmp_zip"
         return 1
     fi
 
     mkdir -p "$font_dir"
-    unzip -o -j "$tmp_zip" "MesloLGMNerdFontMono-*.ttf" -d "$font_dir" >/dev/null
+    unzip -o -j "$tmp_zip" "${HERDY_DEFAULT_FONT_FILE_PREFIX}-*.ttf" -d "$font_dir" >/dev/null
     rm -f "$tmp_zip"
 
     [[ "$HERDY_OS" != "macos" ]] && fc-cache -f "$font_dir" >/dev/null 2>&1
