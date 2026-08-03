@@ -121,7 +121,22 @@ agent-facing description of the machine (`modules/agent.sh`):
   an `include` line in kitty.conf, and easy mode shouldn't assume every
   herdy user's harness.)
 
-The content covers the installed tools (yazi, the actual chosen editor,
+The doc identifies the machine itself, not just the tools on it: hostname,
+OS (`PRETTY_NAME` from `/etc/os-release`), physical chassis type
+(`hostnamectl chassis` — laptop/desktop/etc., confirmed live to correctly
+report "laptop" on this project's actual laptop and "desktop" on the real
+reference server's actual tower hardware, a deliberately different axis
+from herdy's own desktop/server *role*: a repurposed desktop tower can
+still be a headless "server"-role machine), desktop environment
+(`$XDG_CURRENT_DESKTOP`), and display server (`$XDG_SESSION_TYPE` —
+relevant since it's the same variable this whole setup's clipboard
+tooling already keys off). All of it degrades gracefully rather than
+rendering blank or broken when unavailable — confirmed live: `hostnamectl`
+fails cleanly inside a container (no systemd PID 1), and a headless
+machine with no `$XDG_CURRENT_DESKTOP` renders an explicit "none
+(headless/no graphical session)" rather than an empty field.
+
+The content also covers the installed tools (yazi, the actual chosen editor,
 lazygit/delta) and, more importantly, **herdr's live JSON-RPC socket
 API** for agent coordination — this isn't a guess at what might be
 possible, it's verified live against a real running herdr server this
@@ -183,7 +198,7 @@ clipboard content" from "can't connect at all").
 ## Testing
 
 ```
-tests/run.sh              # fast, offline, safe to run anytime (116 assertions, ~1s)
+tests/run.sh              # fast, offline, safe to run anytime (125 assertions, ~1s)
 tests/docker/fedora.sh    # live package-manager verification, needs Docker (~5-10 min)
 ```
 

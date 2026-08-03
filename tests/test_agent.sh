@@ -65,6 +65,39 @@ HOME="$tmp" HERDY_ROLE=desktop herdy_write_agent_skill generic
 assert_file_not_contains "non-default editor: no agent-first rationale tacked on" "$tmp/.config/herdy/dev-env.md" "agent does most of the actual editing"
 rm -rf "$tmp"
 
+# --- machine info: real values actually appear in the rendered doc ---
+tmp="$(herdy_test_tmpdir)"
+HOME="$tmp" HERDY_ROLE=desktop herdy_write_agent_skill generic
+target="$tmp/.config/herdy/dev-env.md"
+real_hostname="$(hostname)"
+assert_file_contains "machine info: real hostname rendered" "$target" "$real_hostname"
+assert_file_contains "machine info: has an OS field" "$target" "OS:"
+assert_file_contains "machine info: has a machine-type/chassis field" "$target" "Machine type:"
+assert_file_contains "machine info: has a desktop-environment field" "$target" "Desktop environment:"
+assert_file_contains "machine info: has a display-server field" "$target" "Display server:"
+rm -rf "$tmp"
+
+# --- machine info: fails gracefully when hostnamectl is unavailable (containers) ---
+out="$(
+    hostnamectl() { return 1; }
+    herdy_detect_machine_info
+    echo "$HERDY_AGENT_CHASSIS"
+)"
+assert_contains "machine info: hostnamectl failure -> graceful fallback, not empty/error" "$out" "unknown"
+
+# --- machine info: headless (no XDG vars) renders sensible defaults, not blank/broken ---
+out="$(
+    unset XDG_CURRENT_DESKTOP XDG_SESSION_TYPE
+    herdy_detect_machine_info
+    echo "DESKTOP_ENV=$HERDY_AGENT_DESKTOP_ENV DISPLAY_SERVER=$HERDY_AGENT_DISPLAY_SERVER"
+)"
+assert_contains "machine info: no desktop env -> explicit 'none (headless...)', not blank" "$out" "none (headless"
+assert_contains "machine info: no display server -> 'unknown', not blank" "$out" "DISPLAY_SERVER=unknown"
+
+# --- machine info: a real (non-empty) value passes through untouched, not overridden by fallback ---
+out="$(XDG_SESSION_TYPE=tty herdy_detect_machine_info; echo "$HERDY_AGENT_DISPLAY_SERVER")"
+assert_eq "machine info: real tty value passes through unmodified" "tty" "$out"
+
 # --- re-running backs up rather than silently discarding a prior version ---
 tmp="$(herdy_test_tmpdir)"
 HOME="$tmp" HERDY_ROLE=desktop herdy_write_agent_skill claude

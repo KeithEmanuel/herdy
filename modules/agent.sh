@@ -29,10 +29,45 @@ herdy_install_agent_skill() {
     esac
 }
 
+herdy_detect_machine_info() {
+    # hostnamectl chassis correctly reports "laptop" on this project's
+    # laptop and "desktop" on the real reference server's actual tower
+    # hardware (confirmed live on both) — deliberately a different axis
+    # from herdy's own "role" (usage pattern: desktop/server), which is
+    # why the template calls that out explicitly. Fails cleanly inside
+    # containers (no systemd PID 1) with a fallback rather than erroring
+    # — confirmed live in a Fedora Docker container.
+    HERDY_AGENT_HOSTNAME="$(hostname 2>/dev/null || echo unknown)"
+
+    if [[ "$HERDY_OS" == "macos" ]]; then
+        # No hostnamectl on macOS. Best-effort model-name guess —
+        # unverified, no Mac available to test against.
+        HERDY_AGENT_OS_PRETTY="macOS $(sw_vers -productVersion 2>/dev/null || echo unknown)"
+        local model
+        model="$(sysctl -n hw.model 2>/dev/null || echo "")"
+        case "$model" in
+            MacBook*) HERDY_AGENT_CHASSIS="laptop" ;;
+            "")       HERDY_AGENT_CHASSIS="unknown" ;;
+            *)        HERDY_AGENT_CHASSIS="desktop" ;;
+        esac
+        HERDY_AGENT_DESKTOP_ENV="Aqua (macOS)"
+        HERDY_AGENT_DISPLAY_SERVER="N/A (macOS)"
+    else
+        HERDY_AGENT_OS_PRETTY="$(grep '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d= -f2- | tr -d '"')"
+        [[ -z "$HERDY_AGENT_OS_PRETTY" ]] && HERDY_AGENT_OS_PRETTY="unknown"
+        HERDY_AGENT_CHASSIS="$(hostnamectl chassis 2>/dev/null)"
+        [[ -z "$HERDY_AGENT_CHASSIS" ]] && HERDY_AGENT_CHASSIS="unknown (hostnamectl unavailable — expected in containers)"
+        HERDY_AGENT_DESKTOP_ENV="${XDG_CURRENT_DESKTOP:-none (headless/no graphical session)}"
+        HERDY_AGENT_DISPLAY_SERVER="${XDG_SESSION_TYPE:-unknown}"
+    fi
+}
+
 herdy_render_agent_doc() {
     # herdy_render_agent_doc <frontmatter-string> -> renders to stdout
     local frontmatter="$1"
     local role_desc editor_note accent_name
+
+    herdy_detect_machine_info
 
     case "${HERDY_ROLE:-desktop}" in
         server) role_desc="a headless server, reached only via herdr --remote from another machine" ;;
@@ -68,6 +103,11 @@ herdy_render_agent_doc() {
         -e "s|{{ACCENT_NAME}}|$accent_name|" \
         -e "s|{{EDITOR}}|$editor|" \
         -e "s|{{EDITOR_NOTE}}|$editor_note|" \
+        -e "s|{{HOSTNAME}}|$HERDY_AGENT_HOSTNAME|" \
+        -e "s|{{OS_PRETTY}}|$HERDY_AGENT_OS_PRETTY|" \
+        -e "s|{{CHASSIS}}|$HERDY_AGENT_CHASSIS|" \
+        -e "s|{{DESKTOP_ENV}}|$HERDY_AGENT_DESKTOP_ENV|" \
+        -e "s|{{DISPLAY_SERVER}}|$HERDY_AGENT_DISPLAY_SERVER|" \
         "$HERDY_ROOT/config/agent/dev-env.md.tmpl"
 }
 

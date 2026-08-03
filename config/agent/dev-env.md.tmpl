@@ -6,6 +6,15 @@ Assume the following is available unless told otherwise.
 
 ## Role and identity
 
+- Hostname: {{HOSTNAME}}
+- OS: {{OS_PRETTY}}
+- Machine type: {{CHASSIS}} — physical form factor. Separate from "Role"
+  below, which is about how you reach this machine, not what it
+  physically is (e.g. a repurposed desktop tower can still be a headless
+  "server" role machine, and often is).
+- Desktop environment: {{DESKTOP_ENV}}
+- Display server: {{DISPLAY_SERVER}} — matters for things like clipboard
+  tooling (`wl-clipboard` on Wayland vs `xclip` on X11).
 - Role: {{ROLE}} ({{ROLE_DESCRIPTION}})
 - Accent color: {{ACCENT_NAME}} — if you're aware of other herdr
   panes/machines, this color is how a human tells this one apart from
