@@ -24,10 +24,10 @@ First prompt is always the mode:
   herdr accent, and the y() function for whatever your current `$SHELL` is.
   No further prompts.
 - **Guided** — choose the terminal (kitty/Ghostty), the Nerd Font name, the
-  editor (`micro`/vim/neovim/helix), the herdr accent color, and which
+  editor (`micro`/vim/neovim/helix), the herdr accent color, which
   shell(s) to install `y()` for (multi-select — useful if you use more than
   one shell, or want it available for both bash and zsh even if fish is
-  your daily driver).
+  your daily driver), and whether to install an agent-facing skill (below).
 
 ## What it sets up
 
@@ -105,6 +105,46 @@ Two separate, opt-in features, both in `modules/remote.sh`:
   herdy's normal herdr.sh module (which no-ops if herdr is already present)
   is all that's needed either way.
 
+## Agent skill (guided mode)
+
+The environment is agent-first — the coding agent should know what it's
+working with, not just the human. Guided mode offers to install an
+agent-facing description of the machine (`modules/agent.sh`):
+
+- **Claude Code** — installs a proper Skill at
+  `~/.claude/skills/herdy-dev-env/SKILL.md` (YAML frontmatter + markdown).
+- **Other harness** — writes a plain markdown file to
+  `~/.config/herdy/dev-env.md` you can point any harness's context/rules
+  mechanism at.
+- **Skip** — does nothing. (This step doesn't run in easy mode at all —
+  writing into a specific AI tool's config directory is more invasive than
+  an `include` line in kitty.conf, and easy mode shouldn't assume every
+  herdy user's harness.)
+
+The content covers the installed tools (yazi, the actual chosen editor,
+lazygit/delta) and, more importantly, **herdr's live JSON-RPC socket
+API** for agent coordination — this isn't a guess at what might be
+possible, it's verified live against a real running herdr server this
+session:
+
+```
+echo '{"id":"1","method":"ping","params":{}}' | socat - UNIX-CONNECT:"$HERDR_SOCKET_PATH"
+# -> {"id":"1","result":{"type":"pong","version":"0.7.5","protocol":17,...}}
+```
+
+`agent.list` was also verified live and returned real session data —
+including the very session that was testing it, plus a sibling agent pane
+running at the same time. The skill documents the useful methods this
+unlocks: `agent.list`/`agent.read`/`agent.prompt`/`agent.send_keys`/
+`agent.wait` for seeing and coordinating with sibling agent panes,
+`pane.split`/`pane.read`/`pane.send_text` for scratch panes, and
+`workspace.list`/`tab.list`/`worktree.list` for enumerating what's open.
+Full method list: `herdr api schema --json`.
+
+The doc is regenerated with live values each run (accent color, actual
+chosen editor, desktop/server role) — re-running backs up a differing
+prior version rather than silently discarding it, same as `yazi.toml`.
+
 ## Headless clipboard bridge (server role)
 
 Bug found live, in production: image paste over `herdr --remote` wasn't
@@ -143,7 +183,7 @@ clipboard content" from "can't connect at all").
 ## Testing
 
 ```
-tests/run.sh              # fast, offline, safe to run anytime (99 assertions, ~1s)
+tests/run.sh              # fast, offline, safe to run anytime (116 assertions, ~1s)
 tests/docker/fedora.sh    # live package-manager verification, needs Docker (~5-10 min)
 ```
 

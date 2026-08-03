@@ -1,0 +1,65 @@
+# This machine's dev environment (via herdy)
+
+This machine's terminal environment was set up by herdy, an opinionated
+herdr-based dev environment. Assume this is what's available unless told
+otherwise.
+
+## Role and identity
+
+- Role: {{ROLE}} ({{ROLE_DESCRIPTION}})
+- herdr accent color: {{ACCENT_NAME}} — if you're aware of other herdr
+  panes/machines, this color is how a human tells this one apart from
+  others at a glance.
+
+## Tools available
+
+- **yazi** — terminal file manager. `y` (a shell function, not just
+  `yazi`) launches it and `cd`s the shell to wherever was navigated to on
+  exit. Image files preview inline via the kitty graphics protocol; Enter
+  on an image opens it fullscreen.
+- **{{EDITOR}}** — the configured editor (`$EDITOR`, and yazi's
+  Enter-to-edit action).{{EDITOR_NOTE}}
+- **lazygit** — full git TUI (diff view, staging, commit, branch, log).
+  Bound to `prefix+alt+g` as a herdr popup. Plain `git diff` / `git log -p`
+  are also readable directly — delta is configured as git's pager
+  (syntax-highlighted diffs), so you don't need lazygit just to read a
+  diff.
+- **ripgrep (`rg`), fd, fzf, jq, 7z** — standard search/archive/JSON
+  tooling, all present.
+
+## herdr's live API
+
+If `$HERDR_ENV=1` is set, you're running inside a herdr pane, and herdr
+exposes a live JSON-RPC-style API over a Unix socket at
+`$HERDR_SOCKET_PATH`. This isn't hypothetical — verified live against a
+real running herdr server:
+
+    echo '{"id":"1","method":"ping","params":{}}' | socat - UNIX-CONNECT:"$HERDR_SOCKET_PATH"
+    # -> {"id":"1","result":{"type":"pong","version":"0.7.5","protocol":17,...}}
+
+Useful things this unlocks:
+
+- `agent.list` (params: `{}`) — every agent pane herdr is currently
+  tracking: status (`idle`/`working`/`blocked`), what it's doing
+  (`terminal_title`), which workspace/tab/pane. Check this before starting
+  work that might overlap with what another agent pane is already doing.
+- `agent.read` (params: `{"target": "...", "source": ...}`) — read a
+  specific agent pane's terminal output.
+- `agent.prompt` / `agent.send_keys` (params include `target`) — send a
+  prompt or raw keys into another agent's pane. Useful for handing off a
+  follow-up once a sibling agent goes idle.
+- `agent.wait` (params: `{"target": "...", "until": ["idle", ...]}`) —
+  block until a target agent reaches a given status.
+- `pane.split` / `pane.read` / `pane.send_text` — create and interact with
+  plain (non-agent) panes, e.g. to run a command and read its output
+  without disturbing your own pane's scrollback.
+- `workspace.list` / `tab.list` / `worktree.list` — enumerate what's open.
+
+Full schema (one entry per method's params): `herdr api schema --json`.
+Self-identify with `$HERDR_PANE_ID` / `$HERDR_TAB_ID` / `$HERDR_WORKSPACE_ID`
+— also set as env vars in every herdr pane.
+
+This is genuinely useful when: another agent pane might already be
+working on something related, you want to check on a long-running task in
+another pane without switching to it, or you want to queue a follow-up
+prompt for once a sibling agent finishes.

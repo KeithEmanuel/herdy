@@ -50,7 +50,7 @@ assert_contains() {
 
 assert_file_contains() {
     local desc="$1" file="$2" needle="$3"
-    if [[ -f "$file" ]] && grep -qF "$needle" "$file"; then
+    if [[ -f "$file" ]] && grep -qF -- "$needle" "$file"; then
         echo "  ok - $desc"
         HERDY_TEST_PASS=$((HERDY_TEST_PASS + 1))
     else
@@ -61,7 +61,7 @@ assert_file_contains() {
 
 assert_file_not_contains() {
     local desc="$1" file="$2" needle="$3"
-    if [[ -f "$file" ]] && grep -qF "$needle" "$file"; then
+    if [[ -f "$file" ]] && grep -qF -- "$needle" "$file"; then
         echo "  FAIL - $desc ($file unexpectedly contains: $needle)"
         HERDY_TEST_FAIL=$((HERDY_TEST_FAIL + 1))
     else

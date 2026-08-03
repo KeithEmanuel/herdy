@@ -4,9 +4,10 @@
 #
 # Sets up: a terminal emulator (kitty/ghostty), herdr, yazi (with image
 # preview and the y() cd-on-exit function), an editor (micro by default),
-# git tooling (lazygit + delta, bound to prefix+alt+g), and a per-machine
+# git tooling (lazygit + delta, bound to prefix+alt+g), a per-machine
 # Solarized Dark + accent-color theme so multiple herdr sessions are
-# visually distinguishable.
+# visually distinguishable, and (guided mode) an agent-facing skill
+# describing the environment and herdr's live JSON-RPC API.
 #
 # Usage: ./install.sh
 
@@ -43,6 +44,8 @@ source "$HERDY_ROOT/modules/shell.sh"
 source "$HERDY_ROOT/modules/display.sh"
 # shellcheck source=modules/theme.sh
 source "$HERDY_ROOT/modules/theme.sh"
+# shellcheck source=modules/agent.sh
+source "$HERDY_ROOT/modules/agent.sh"
 # shellcheck source=modules/remote.sh
 source "$HERDY_ROOT/modules/remote.sh"
 
@@ -96,6 +99,7 @@ herdy_install_git_tools
 herdy_install_shell_integration
 herdy_install_virtual_display || true
 herdy_install_theme
+[[ "$HERDY_MODE" == "guided" ]] && herdy_install_agent_skill
 [[ "$HERDY_MODE" == "guided" ]] && herdy_setup_ssh_hosts
 
 echo

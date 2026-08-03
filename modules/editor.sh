@@ -6,6 +6,12 @@
 # herdy ever installed it. A genuinely fresh machine would hit "command
 # not found" the first time someone pressed the edit keybinding.
 #
+# Depends on herdy_write_state / herdy_state_file from modules/theme.sh
+# being sourced too (for recording the choice so modules/agent.sh can
+# describe it accurately) — fine in the real install.sh flow since every
+# module is sourced upfront before any function is called, same as
+# modules/display.sh's existing dependency on modules/shell.sh.
+#
 # micro is the default and, in easy mode, the only option — no prompt.
 # Reasoning: this environment is agent-first (Claude Code or similar is
 # doing most of the actual editing inside herdr panes); the human is
@@ -44,6 +50,8 @@ herdy_install_editor() {
     if [[ "$editor" != "$HERDY_DEFAULT_EDITOR" ]]; then
         herdy_export_editor_for_shells "$editor"
     fi
+
+    herdy_write_state "HERDY_LAST_EDITOR" "$editor"
 }
 
 herdy_export_editor_for_shells() {
