@@ -12,15 +12,50 @@
 # were all called against a real running herdr server over
 # $HERDR_SOCKET_PATH and returned real data (agent.list even showed the
 # session that was verifying it, plus a sibling agent pane).
+#
+# Three harnesses (Claude Code, pi, Codex) all use the exact same
+# SKILL.md convention — YAML frontmatter (name/description) + markdown
+# body, directory name matching the `name` field — just at different
+# base paths. Confirmed live, not assumed: Claude's from this project's
+# own earlier work; pi's by reading its actual shipped source
+# (core/skills.js, which resolves user skills to
+# join(getAgentDir(), "skills") = ~/.pi/agent/skills); Codex's from a
+# real ~/.codex/skills/.system/ directory already on this machine plus
+# its own bundled skill-installer skill, whose description literally
+# says "Install Codex skills into $CODEX_HOME/skills" ($CODEX_HOME
+# defaults to ~/.codex). "Other harness" remains the generic catch-all
+# (a plain file, no frontmatter) for anything outside this pattern.
 
 set -euo pipefail
 
+HERDY_SKILL_HARNESS_LABELS=(claude pi codex)
+HERDY_SKILL_HARNESS_NAMES=("Claude Code" "pi" "Codex CLI")
+
+# A function, not a frozen array: HERDY_SKILL_HARNESS_DIRS as a plain
+# array would bake in whatever $HOME was at module-source time, not at
+# call time — a real bug caught live, where a test overriding HOME in a
+# subshell still wrote to the real, non-sandboxed ~/.claude, ~/.pi, and
+# ~/.codex because the array had already resolved $HOME before the
+# override ever took effect.
+herdy_skill_harness_dir() {
+    case "$1" in
+        claude) echo "$HOME/.claude/skills" ;;
+        pi)     echo "$HOME/.pi/agent/skills" ;;
+        codex)  echo "$HOME/.codex/skills" ;;
+    esac
+}
+
 herdy_install_agent_skill() {
+    local labels=() i
+    for i in "${!HERDY_SKILL_HARNESS_LABELS[@]}"; do
+        labels+=("${HERDY_SKILL_HARNESS_NAMES[$i]} — installs a Skill")
+    done
+    labels+=("Other harness — plain markdown file for any tool")
+
     local chosen=()
     while IFS= read -r c; do [[ -n "$c" ]] && chosen+=("$c"); done < <(
         herdy_choose_multi "Install agent skill(s)? (space to toggle, enter to confirm; none = skip)" "" \
-            "Claude Code — installs a Skill" \
-            "Other harness — plain markdown file for any tool"
+            "${labels[@]}"
     )
 
     if [[ ${#chosen[@]} -eq 0 ]]; then
@@ -28,12 +63,17 @@ herdy_install_agent_skill() {
         return 0
     fi
 
-    local c
+    local c matched
     for c in "${chosen[@]}"; do
-        case "$c" in
-            Claude*) herdy_write_agent_skill "claude" ;;
-            Other*)  herdy_write_agent_skill "generic" ;;
-        esac
+        matched=0
+        for i in "${!HERDY_SKILL_HARNESS_LABELS[@]}"; do
+            if [[ "$c" == "${HERDY_SKILL_HARNESS_NAMES[$i]}"* ]]; then
+                herdy_write_agent_skill "${HERDY_SKILL_HARNESS_LABELS[$i]}"
+                matched=1
+                break
+            fi
+        done
+        [[ $matched -eq 0 ]] && herdy_write_agent_skill "generic"
     done
 }
 
@@ -119,15 +159,21 @@ herdy_render_agent_doc() {
         "$HERDY_ROOT/config/agent/dev-env.md.tmpl"
 }
 
-herdy_write_agent_skill() {
-    local harness="$1" target frontmatter
-
-    if [[ "$harness" == "claude" ]]; then
-        target="$HOME/.claude/skills/dev-env/SKILL.md"
-        frontmatter='---
+herdy_skill_frontmatter() {
+    echo '---
 name: dev-env
 description: Describes this machine'"'"'s dev environment (file manager, editor, git tools) and how to use the terminal workspace manager'"'"'s live JSON-RPC socket API to inspect or coordinate with sibling agent panes. Load when editing files, working with git, or when awareness of other running agents would help.
 ---'
+}
+
+herdy_write_agent_skill() {
+    local harness="$1" target frontmatter skills_dir=""
+
+    skills_dir="$(herdy_skill_harness_dir "$harness")"
+
+    if [[ -n "$skills_dir" ]]; then
+        target="$skills_dir/dev-env/SKILL.md"
+        frontmatter="$(herdy_skill_frontmatter)"
     else
         target="$HOME/.config/herdy/dev-env.md"
         frontmatter=""

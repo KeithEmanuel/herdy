@@ -10,15 +10,26 @@ source "$HERDY_ROOT/modules/editor.sh"   # and HERDY_DEFAULT_EDITOR from here
 source "$HERDY_ROOT/modules/agent.sh"
 set +e  # sourced modules set -e; undo it, see helpers.sh header
 
-# --- multi-select dispatch: both harnesses at once (the actual feature request) ---
+# --- HOME resolves at call time, not module-source time (real bug caught live: an ---
+# --- earlier version of this used a frozen array populated once when the module was ---
+# --- sourced, so a test overriding HOME in a subshell still wrote to the real, ---
+# --- non-sandboxed ~/.claude/~/.pi/~/.codex) ---
+tmp="$(herdy_test_tmpdir)"
+result="$(HOME="$tmp" herdy_skill_harness_dir claude)"
+assert_eq "harness dir: resolves against the HOME in effect at call time" "$tmp/.claude/skills" "$result"
+rm -rf "$tmp"
+
+# --- multi-select dispatch: all four at once ---
 tmp="$(herdy_test_tmpdir)"
 (
     HOME="$tmp"
-    herdy_choose_multi() { printf "Claude Code — installs a Skill\nOther harness — plain markdown file for any tool\n"; }
+    herdy_choose_multi() { printf "Claude Code — installs a Skill\npi — installs a Skill\nCodex CLI — installs a Skill\nOther harness — plain markdown file for any tool\n"; }
     herdy_install_agent_skill
 )
-assert_success "multi-select: both selected -> claude Skill written" test -f "$tmp/.claude/skills/dev-env/SKILL.md"
-assert_success "multi-select: both selected -> generic doc written" test -f "$tmp/.config/herdy/dev-env.md"
+assert_success "multi-select: claude Skill written" test -f "$tmp/.claude/skills/dev-env/SKILL.md"
+assert_success "multi-select: pi Skill written" test -f "$tmp/.pi/agent/skills/dev-env/SKILL.md"
+assert_success "multi-select: codex Skill written" test -f "$tmp/.codex/skills/dev-env/SKILL.md"
+assert_success "multi-select: generic doc written" test -f "$tmp/.config/herdy/dev-env.md"
 rm -rf "$tmp"
 
 # --- multi-select dispatch: just one ---
@@ -73,6 +84,41 @@ if [[ "$frontmatter_lines" -ge 2 ]]; then
     HERDY_TEST_PASS=$((HERDY_TEST_PASS + 1))
 else
     echo "  FAIL - claude: frontmatter block only has $frontmatter_lines line(s) — likely mangled"
+    HERDY_TEST_FAIL=$((HERDY_TEST_FAIL + 1))
+fi
+rm -rf "$tmp"
+
+# --- pi harness: correct target path (~/.pi/agent/skills, confirmed live via pi's ---
+# --- actual shipped source, core/skills.js -> join(getAgentDir(), "skills")) ---
+tmp="$(herdy_test_tmpdir)"
+HOME="$tmp" herdy_write_agent_skill pi
+target="$tmp/.pi/agent/skills/dev-env/SKILL.md"
+assert_success "pi: SKILL.md written to the right path" test -f "$target"
+assert_file_contains "pi: has the same SKILL.md frontmatter format as claude" "$target" "name: dev-env"
+rm -rf "$tmp"
+
+# --- codex harness: correct target path (~/.codex/skills, confirmed live via a real ---
+# --- ~/.codex/skills/.system/ dir on this machine plus codex's own bundled ---
+# --- skill-installer skill: "Install Codex skills into $CODEX_HOME/skills") ---
+tmp="$(herdy_test_tmpdir)"
+HOME="$tmp" herdy_write_agent_skill codex
+target="$tmp/.codex/skills/dev-env/SKILL.md"
+assert_success "codex: SKILL.md written to the right path" test -f "$target"
+assert_file_contains "codex: has the same SKILL.md frontmatter format as claude" "$target" "name: dev-env"
+rm -rf "$tmp"
+
+# --- all three skill-based harnesses produce byte-identical content (same template, ---
+# --- same frontmatter helper, only the target path differs) ---
+tmp="$(herdy_test_tmpdir)"
+HOME="$tmp" herdy_write_agent_skill claude
+HOME="$tmp" herdy_write_agent_skill pi
+HOME="$tmp" herdy_write_agent_skill codex
+if diff -q "$tmp/.claude/skills/dev-env/SKILL.md" "$tmp/.pi/agent/skills/dev-env/SKILL.md" >/dev/null \
+   && diff -q "$tmp/.claude/skills/dev-env/SKILL.md" "$tmp/.codex/skills/dev-env/SKILL.md" >/dev/null; then
+    echo "  ok - all three skill-based harnesses produce identical content"
+    HERDY_TEST_PASS=$((HERDY_TEST_PASS + 1))
+else
+    echo "  FAIL - skill-based harnesses produced differing content"
     HERDY_TEST_FAIL=$((HERDY_TEST_FAIL + 1))
 fi
 rm -rf "$tmp"

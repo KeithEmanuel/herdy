@@ -146,15 +146,26 @@ working with, not just the human. Guided mode offers to install an
 agent-facing description of the machine (`modules/agent.sh`), and it's a
 multi-select — pick both if you want them:
 
-- **Claude Code** — installs a proper Skill at
-  `~/.claude/skills/dev-env/SKILL.md` (YAML frontmatter + markdown).
+- **Claude Code, pi, and Codex CLI** — all three use the exact same
+  `SKILL.md` convention (YAML frontmatter + markdown, directory name
+  matching the `name:` field), just at different base paths, confirmed
+  live for each rather than assumed: Claude's from this project's own
+  earlier work; pi's by reading pi's actual shipped source
+  (`core/skills.js`, which resolves user skills to
+  `~/.pi/agent/skills`); Codex's from a real
+  `~/.codex/skills/.system/` directory already on the reference machine,
+  plus Codex's own bundled `skill-installer` skill, whose description
+  literally says *"Install Codex skills into `$CODEX_HOME/skills`"*
+  (`$CODEX_HOME` defaults to `~/.codex`). All three get byte-identical
+  content — only the target path differs.
 - **Other harness** — writes a plain markdown file to
   `~/.config/herdy/dev-env.md` you can point any harness's context/rules
-  mechanism at.
-- Selecting neither (empty selection) skips it entirely. (This step
-  doesn't run in easy mode at all — writing into a specific AI tool's
-  config directory is more invasive than an `include` line in kitty.conf,
-  and easy mode shouldn't assume every herdy user's harness.)
+  mechanism at, for anything outside the SKILL.md pattern.
+- It's a multi-select — pick as many as apply. Selecting none skips it
+  entirely. (This step doesn't run in easy mode at all — writing into a
+  specific AI tool's config directory is more invasive than an `include`
+  line in kitty.conf, and easy mode shouldn't assume every herdy user's
+  harness.)
 
 The doc identifies the machine itself, not just the tools on it: hostname,
 OS (`PRETTY_NAME` from `/etc/os-release`), physical chassis type
@@ -233,7 +244,7 @@ clipboard content" from "can't connect at all").
 ## Testing
 
 ```
-tests/run.sh              # fast, offline, safe to run anytime (150 assertions, ~1s)
+tests/run.sh              # fast, offline, safe to run anytime (158 assertions, ~1s)
 tests/docker/fedora.sh    # live package-manager verification, needs Docker (~5-10 min)
 ```
 
