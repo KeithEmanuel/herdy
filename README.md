@@ -37,7 +37,7 @@ workspaces, and a distinct color accent for each machine.
 Clone the repository and run the installer:
 
 ```bash
-git clone <repository-url> ~/herdy
+git clone https://github.com/KeithEmanuel/herdy.git ~/herdy
 cd ~/herdy
 ./install.sh
 ```
