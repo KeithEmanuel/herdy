@@ -66,6 +66,7 @@ herdy_install_yazi_deps() {
     pkg_have jq || to_install+=("jq")
     pkg_have rg || to_install+=("ripgrep")
     pkg_have fzf || to_install+=("fzf")
+    pkg_have glow || to_install+=("glow")
 
     if [[ ${#to_install[@]} -gt 0 ]]; then
         pkg_install "${to_install[@]}"
@@ -80,7 +81,7 @@ herdy_install_yazi_deps() {
 
     herdy_install_fd "$fd_pkg"
 
-    herdy_ok "preview dependencies installed (chafa, ffmpegthumbnailer, poppler, imagemagick, 7zip, jq, fd, ripgrep, fzf)"
+    herdy_ok "preview dependencies installed (chafa, ffmpegthumbnailer, poppler, imagemagick, 7zip, jq, fd, ripgrep, fzf, glow)"
 }
 
 herdy_install_fd() {
@@ -110,5 +111,13 @@ herdy_configure_yazi() {
     fi
 
     cp "$HERDY_ROOT/config/yazi/yazi.toml" "$yazi_conf"
-    herdy_ok "yazi.toml installed (image preview + fullscreen-on-Enter configured)"
+    if [[ -f "$HERDY_ROOT/config/yazi/keymap.toml" ]]; then
+        cp "$HERDY_ROOT/config/yazi/keymap.toml" "$HOME/.config/yazi/keymap.toml"
+    fi
+    if [[ -f "$HERDY_ROOT/config/yazi/package.toml" ]]; then
+        cp "$HERDY_ROOT/config/yazi/package.toml" "$HOME/.config/yazi/package.toml"
+        ya pkg install
+    fi
+
+    herdy_ok "yazi config + Piper installed (markdown preview/fullscreen view + e to edit configured)"
 }

@@ -25,8 +25,9 @@ If you picked vim, neovim, or helix instead during guided setup, this
 section doesn't apply — you already know your own editor's bindings, or
 they're a deliberate choice to learn.
 
-Opening a file to edit it: from yazi, put your cursor on it and press
-`Enter`. From a shell, `$EDITOR <file>` (herdy exports `$EDITOR` if you
+Opening a file to edit it: from yazi, put your cursor on it and press `e`.
+(`Enter` opens Markdown in Glow's fullscreen pager.) From a shell,
+`$EDITOR <file>` (herdy exports `$EDITOR` if you
 picked a non-default editor, so this works with any of them).
 
 ## lazygit — the Source Control panel

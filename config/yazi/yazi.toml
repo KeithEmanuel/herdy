@@ -1,5 +1,6 @@
 # yazi.toml — image previews via herdr's Kitty graphics passthrough,
-# with a chafa fallback that works even when the protocol path is off.
+# with a chafa fallback that works even when the protocol path is off,
+# and markdown preview / opener support.
 
 [mgr]
 # preview = 5/9 of the width. Height is the surplus dimension here: a herdr
@@ -17,11 +18,6 @@ sort_dir_first = true
 # rendered by the LOCAL client, but the preview is still generated on the
 # remote host and streamed, so keeping this sane keeps directory scrolling
 # responsive.
-#
-# These are a *ceiling on the generated image*, and yazi only downscales —
-# it never upscales a preview to fill the pane. So if the cap lands below
-# the pane's pixel size the image just sits there small. At HiDPI a cell is
-# ~20x40px, which makes even a modest preview column want ~2000px.
 max_width  = 2400
 max_height = 1800
 
@@ -35,22 +31,23 @@ image_quality = 80
 # a full image for every intermediate file.
 image_delay = 80
 
+[plugin]
+# Render Markdown in the preview pane through Glow. Piper exposes the hovered
+# file as $1 and the pane width as $w.
+prepend_previewers = [
+  { url = "*.md", run = 'piper -- CLICOLOR_FORCE=1 glow -w=$w -s=dark "$1"' },
+]
+
 [opener]
 # Full-screen image view, bound to Enter on any image (see [open] below).
-#
-# -f kitty is NOT optional. chafa auto-detects the graphics protocol from
-# TERM/KITTY_WINDOW_ID, and a herdr pane exports TERM=xterm-256color with no
-# kitty env vars, so autodetect silently degrades to symbols mode (block
-# characters) even though herdr renders kitty graphics fine. Forcing the
-# format skips the detection entirely.
-#
-# --passthrough none because herdr consumes the escapes itself; it is not a
-# tmux/screen-style wrapper that needs the sequences re-wrapped.
 image = [
   { run = 'clear; chafa -f kitty --passthrough none --align center,center --margin-bottom 2 %s; printf "[enter to close] "; read _', block = true, desc = "kitty graphics (fullscreen)" },
-  # Second entry, reachable with O (open interactively). Keep it: if the
-  # graphics path ever breaks, this still shows *something*.
   { run = 'clear; chafa -f symbols %s; printf "\n[enter to close] "; read _', block = true, desc = "chafa symbols (fallback)" },
+]
+
+markdown = [
+  { run = 'glow -p "%s"', block = true, desc = "glow pager (fullscreen view)" },
+  { run = '${EDITOR:-micro} %s', block = true, desc = "edit with $EDITOR" },
 ]
 
 edit = [
@@ -58,7 +55,8 @@ edit = [
 ]
 
 [open]
-# prepend_rules runs before yazi's built-ins, so this wins for images.
+# prepend_rules runs before yazi's built-ins, so this wins for images and markdown.
 prepend_rules = [
   { mime = "image/*", use = "image" },
+  { url = "*.md", use = "markdown" },
 ]

@@ -51,7 +51,72 @@ herdy_install_editor() {
         herdy_export_editor_for_shells "$editor"
     fi
 
+    herdy_configure_editor "$editor"
     herdy_write_state "HERDY_LAST_EDITOR" "$editor"
+}
+
+herdy_configure_editor() {
+    local editor="$1"
+    case "$editor" in
+        micro)
+            local micro_dir="$HOME/.config/micro"
+            local micro_conf="$micro_dir/settings.json"
+            mkdir -p "$micro_dir"
+            if [[ ! -f "$micro_conf" ]]; then
+                echo "{}" > "$micro_conf"
+            fi
+            if pkg_have jq; then
+                local tmp_json
+                tmp_json=$(jq '. + {"colorscheme": "solarized-tc", "softwrap": true, "wordwrap": true, "tabsize": 2, "tabstospaces": true}' "$micro_conf")
+                echo "$tmp_json" > "$micro_conf"
+                herdy_ok "micro configured with Solarized theme & Markdown softwrap support"
+            fi
+            ;;
+        helix)
+            local helix_dir="$HOME/.config/helix"
+            local helix_conf="$helix_dir/config.toml"
+            mkdir -p "$helix_dir"
+            touch "$helix_conf"
+            if ! grep -q "solarized_dark" "$helix_conf" 2>/dev/null; then
+                echo 'theme = "solarized_dark"' >> "$helix_conf"
+            fi
+            if ! grep -q "soft-wrap" "$helix_conf" 2>/dev/null; then
+                {
+                    echo '[editor]'
+                    echo 'soft-wrap.enable = true'
+                } >> "$helix_conf"
+            fi
+            herdy_ok "helix configured with Solarized Dark theme & softwrap support"
+            ;;
+        vim)
+            local vimrc="$HOME/.vimrc"
+            touch "$vimrc"
+            if ! grep -q "herdy vim settings" "$vimrc" 2>/dev/null; then
+                {
+                    echo '"" herdy vim settings'
+                    echo 'syntax on'
+                    echo 'set wrap'
+                    echo 'set linebreak'
+                } >> "$vimrc"
+            fi
+            herdy_ok "vim configured with syntax highlighting & line wrapping"
+            ;;
+        neovim)
+            local nvim_dir="$HOME/.config/nvim"
+            local nvim_conf="$nvim_dir/init.vim"
+            mkdir -p "$nvim_dir"
+            touch "$nvim_conf"
+            if ! grep -q "herdy neovim settings" "$nvim_conf" 2>/dev/null; then
+                {
+                    echo '"" herdy neovim settings'
+                    echo 'syntax on'
+                    echo 'set wrap'
+                    echo 'set linebreak'
+                } >> "$nvim_conf"
+            fi
+            herdy_ok "neovim configured with syntax highlighting & line wrapping"
+            ;;
+    esac
 }
 
 herdy_export_editor_for_shells() {

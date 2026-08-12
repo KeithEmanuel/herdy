@@ -41,4 +41,16 @@ assert_file_not_contains "switching editors: stale vim export is gone" "$tmp/.ba
 assert_file_contains "switching editors: new helix export present" "$tmp/.bash_profile" "EDITOR=helix"
 rm -rf "$tmp"
 
+# --- editor config: micro configures softwrap and solarized theme ---
+tmp="$(herdy_test_tmpdir)"
+HOME="$tmp" herdy_configure_editor "micro"
+assert_file_contains "micro config: settings.json created" "$tmp/.config/micro/settings.json" "softwrap"
+rm -rf "$tmp"
+
+# --- editor config: helix configures softwrap and solarized theme ---
+tmp="$(herdy_test_tmpdir)"
+HOME="$tmp" herdy_configure_editor "helix"
+assert_file_contains "helix config: config.toml created" "$tmp/.config/helix/config.toml" "solarized_dark"
+rm -rf "$tmp"
+
 herdy_test_summary_and_exit

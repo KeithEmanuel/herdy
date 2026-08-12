@@ -1,0 +1,6 @@
+# keymap.toml — herdy custom keybindings for yazi
+
+[mgr]
+prepend_keymap = [
+  { on = [ "e" ], run = 'shell --block -- ${EDITOR:-micro} %h', desc = "Edit hovered file in $EDITOR" },
+]

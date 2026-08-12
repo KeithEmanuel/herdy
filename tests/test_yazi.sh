@@ -55,14 +55,23 @@ fi
 assert_contains "yazi deps: installs jq (a real gap this session found)" "$out" "jq"
 assert_contains "yazi deps: installs ripgrep (a real gap this session found)" "$out" "ripgrep"
 assert_contains "yazi deps: installs fzf (a real gap this session found)" "$out" "fzf"
+assert_contains "yazi deps: installs glow (markdown preview)" "$out" "glow"
 
 # --- yazi.toml install: backs up an existing, different file rather than silently losing it ---
 tmp="$(herdy_test_tmpdir)"
 mkdir -p "$tmp/.config/yazi"
 echo "# my custom config" > "$tmp/.config/yazi/yazi.toml"
+ya() { printf '%s\n' "$*" >> "$tmp/ya.calls"; }
 HOME="$tmp" herdy_configure_yazi
 assert_file_contains "yazi.toml: pre-existing config backed up" "$tmp/.config/yazi/yazi.toml.pre-herdy" "my custom config"
 assert_file_contains "yazi.toml: herdy's version now in place" "$tmp/.config/yazi/yazi.toml" "image previews"
+assert_file_contains "yazi.toml: piper renders markdown in preview pane" "$tmp/.config/yazi/yazi.toml" 'piper -- CLICOLOR_FORCE=1 glow'
+assert_file_contains "yazi.toml: glow fullscreen opener present" "$tmp/.config/yazi/yazi.toml" "glow -p"
+assert_file_contains "keymap.toml: e edit keybinding present" "$tmp/.config/yazi/keymap.toml" "Edit hovered file in \$EDITOR"
+assert_file_contains "keymap.toml: binding uses current mgr section" "$tmp/.config/yazi/keymap.toml" "[mgr]"
+assert_file_contains "keymap.toml: e passes hovered path using current yazi syntax" "$tmp/.config/yazi/keymap.toml" "%h"
+assert_file_contains "package.toml: Piper dependency installed by default" "$tmp/.config/yazi/package.toml" "yazi-rs/plugins:piper"
+assert_file_contains "yazi packages: installer deploys Piper" "$tmp/ya.calls" "pkg install"
 rm -rf "$tmp"
 
 herdy_test_summary_and_exit
