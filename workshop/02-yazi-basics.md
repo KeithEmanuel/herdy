@@ -73,6 +73,9 @@ the file:
   for a fullscreen view; press Enter again (or any key) to close it.
 - **Markdown** — rendered inline automatically with Glow. Press `Enter` for
   Glow's fullscreen pager, or `e` to edit it in your configured editor.
+- **CSV** — rendered inline automatically as an aligned, colored table via
+  Miller. Press `Enter` for Miller's fullscreen pager, or `e` to edit the
+  raw file.
 - **Text files** — press `e` to open the hovered file in your configured
   editor (`${EDITOR:-micro}` — see module 3).
 - **Everything else** — yazi picks a sensible default; `O` (capital) lets
@@ -100,7 +103,9 @@ comparing two directories side by side without leaving the file browser.
    preview inline; press `Enter` for fullscreen, then close it.
 6. Move onto a Markdown file and check its rendered preview; press `Enter`
    for fullscreen Glow, exit it, then press `e` to edit the file.
-7. Quit with `q` — notice your shell is now sitting in whatever directory
+7. Do the same with a CSV file — check its rendered table preview, press
+   `Enter` for fullscreen Miller, exit it, then press `e` to edit the file.
+8. Quit with `q` — notice your shell is now sitting in whatever directory
    you last browsed to, not where you started.
 
 Next: [`03-editing-and-git.md`](03-editing-and-git.md) — the editor and

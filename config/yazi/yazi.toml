@@ -1,6 +1,6 @@
 # yazi.toml — image previews via herdr's Kitty graphics passthrough,
 # with a chafa fallback that works even when the protocol path is off,
-# and markdown preview / opener support.
+# and markdown / CSV preview / opener support.
 
 [mgr]
 # preview = 5/9 of the width. Height is the surplus dimension here: a herdr
@@ -32,10 +32,12 @@ image_quality = 80
 image_delay = 80
 
 [plugin]
-# Render Markdown in the preview pane through Glow. Piper exposes the hovered
-# file as $1 and the pane width as $w.
+# Render Markdown in the preview pane through Glow, and CSV as an aligned,
+# colored table through Miller. Piper exposes the hovered file as $1 and the
+# pane width as $w.
 prepend_previewers = [
   { url = "*.md", run = 'piper -- CLICOLOR_FORCE=1 glow -w=$w -s=dark "$1"' },
+  { mime = "text/csv", run = 'piper -- mlr --icsv --opprint -C --key-color darkcyan --value-color grey70 cat "$1"' },
 ]
 
 [opener]
@@ -50,13 +52,22 @@ markdown = [
   { run = '${EDITOR:-micro} %s', block = true, desc = "edit with $EDITOR" },
 ]
 
+# -S chops long lines instead of wrapping them: an mlr --opprint row is
+# often wider than the terminal, and wrapping a long line mid-ANSI-escape
+# garbles the colored header instead of just scrolling off the right edge.
+csv = [
+  { run = 'mlr --icsv --opprint -C --key-color darkcyan --value-color grey70 cat "%s" | less -SR', block = true, desc = "miller pager (fullscreen view)" },
+  { run = '${EDITOR:-micro} %s', block = true, desc = "edit with $EDITOR" },
+]
+
 edit = [
   { run = '${EDITOR:-micro} %s', block = true, desc = "$EDITOR" },
 ]
 
 [open]
-# prepend_rules runs before yazi's built-ins, so this wins for images and markdown.
+# prepend_rules runs before yazi's built-ins, so this wins for images, markdown, and CSV.
 prepend_rules = [
   { mime = "image/*", use = "image" },
   { url = "*.md", use = "markdown" },
+  { mime = "text/csv", use = "csv" },
 ]

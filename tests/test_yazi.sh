@@ -56,6 +56,7 @@ assert_contains "yazi deps: installs jq (a real gap this session found)" "$out" 
 assert_contains "yazi deps: installs ripgrep (a real gap this session found)" "$out" "ripgrep"
 assert_contains "yazi deps: installs fzf (a real gap this session found)" "$out" "fzf"
 assert_contains "yazi deps: installs glow (markdown preview)" "$out" "glow"
+assert_contains "yazi deps: installs miller (csv preview)" "$out" "miller"
 
 # --- yazi.toml install: backs up an existing, different file rather than silently losing it ---
 tmp="$(herdy_test_tmpdir)"
@@ -67,6 +68,9 @@ assert_file_contains "yazi.toml: pre-existing config backed up" "$tmp/.config/ya
 assert_file_contains "yazi.toml: herdy's version now in place" "$tmp/.config/yazi/yazi.toml" "image previews"
 assert_file_contains "yazi.toml: piper renders markdown in preview pane" "$tmp/.config/yazi/yazi.toml" 'piper -- CLICOLOR_FORCE=1 glow'
 assert_file_contains "yazi.toml: glow fullscreen opener present" "$tmp/.config/yazi/yazi.toml" "glow -p"
+assert_file_contains "yazi.toml: piper renders csv in preview pane" "$tmp/.config/yazi/yazi.toml" 'piper -- mlr --icsv'
+assert_file_contains "yazi.toml: miller fullscreen opener present" "$tmp/.config/yazi/yazi.toml" 'mlr --icsv --opprint -C'
+assert_file_contains "yazi.toml: miller opener chops long lines instead of wrapping" "$tmp/.config/yazi/yazi.toml" "less -SR"
 assert_file_contains "keymap.toml: e edit keybinding present" "$tmp/.config/yazi/keymap.toml" "Edit hovered file in \$EDITOR"
 assert_file_contains "keymap.toml: binding uses current mgr section" "$tmp/.config/yazi/keymap.toml" "[mgr]"
 assert_file_contains "keymap.toml: e passes hovered path using current yazi syntax" "$tmp/.config/yazi/keymap.toml" "%h"

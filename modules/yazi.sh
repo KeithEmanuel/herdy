@@ -24,6 +24,12 @@
 # packaging collision with an unrelated existing `fd` command) — confirmed
 # live on the real server. Symlinked to `fd` in ~/.local/bin so it behaves
 # the same as the other two platforms.
+#
+# miller (binary `mlr`, package `miller`) backs CSV preview. Package name
+# confirmed identical across Arch (`man mlr` ships in the Arch repo),
+# Debian (confirmed live on the real server), and Homebrew; the Fedora
+# name is documented the same way but wasn't independently confirmed live
+# this session.
 
 set -euo pipefail
 
@@ -67,6 +73,7 @@ herdy_install_yazi_deps() {
     pkg_have rg || to_install+=("ripgrep")
     pkg_have fzf || to_install+=("fzf")
     pkg_have glow || to_install+=("glow")
+    pkg_have mlr || to_install+=("miller")
 
     if [[ ${#to_install[@]} -gt 0 ]]; then
         pkg_install "${to_install[@]}"
@@ -81,7 +88,7 @@ herdy_install_yazi_deps() {
 
     herdy_install_fd "$fd_pkg"
 
-    herdy_ok "preview dependencies installed (chafa, ffmpegthumbnailer, poppler, imagemagick, 7zip, jq, fd, ripgrep, fzf, glow)"
+    herdy_ok "preview dependencies installed (chafa, ffmpegthumbnailer, poppler, imagemagick, 7zip, jq, fd, ripgrep, fzf, glow, miller)"
 }
 
 herdy_install_fd() {
@@ -119,5 +126,5 @@ herdy_configure_yazi() {
         ya pkg install
     fi
 
-    herdy_ok "yazi config + Piper installed (markdown preview/fullscreen view + e to edit configured)"
+    herdy_ok "yazi config + Piper installed (markdown + CSV preview/fullscreen view + e to edit configured)"
 }
