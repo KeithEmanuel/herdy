@@ -65,8 +65,12 @@ herdy_add_lazygit_keybinding() {
         return 0
     fi
 
-    local config_toml="$HOME/.config/herdr/config.toml"
-    mkdir -p "$(dirname "$config_toml")"
+    local config_toml
+    if ! config_toml=$(herdy_herdr_config_path); then
+        herdy_skip "Not adding the lazygit keybinding: custom or unsafe herdr config path."
+        return 0
+    fi
+    mkdir -p "${config_toml%/*}"
     touch "$config_toml"
 
     if grep -q 'command = "lazygit"' "$config_toml" 2>/dev/null; then

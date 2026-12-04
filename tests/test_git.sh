@@ -5,8 +5,10 @@ HERDY_ROOT="$(cd "$TESTS_DIR/.." && pwd)"
 export HERDY_ROOT
 source "$TESTS_DIR/helpers.sh"
 source "$HERDY_ROOT/lib/os.sh"
+source "$HERDY_ROOT/modules/herdr.sh"
 source "$HERDY_ROOT/modules/git.sh"
 set +e  # sourced modules set -e; undo it, see helpers.sh header
+unset HERDR_CONFIG_PATH XDG_CONFIG_HOME
 
 # --- delta config: isolated HOME, never touches the real ~/.gitconfig ---
 tmp="$(herdy_test_tmpdir)"

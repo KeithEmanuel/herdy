@@ -27,6 +27,44 @@ herdy_install_herdr() {
     esac
 }
 
+# All Herdy writers use the standard path. A different (even empty)
+# override can select a different file in herdr, so don't write either path.
+herdy_herdr_config_path() {
+    [[ "${HOME:-}" == /* ]] || return 1
+    local config_home="$HOME/.config" config_dir="$HOME/.config/herdr" path dir
+    path="$config_dir/config.toml"
+    if [[ ${HERDR_CONFIG_PATH+x} ]]; then
+        [[ "$HERDR_CONFIG_PATH" == "$path" ]] || return 1
+    elif [[ ${XDG_CONFIG_HOME+x} ]]; then
+        [[ "$XDG_CONFIG_HOME" == "$config_home" ]] || return 1
+    fi
+    for dir in "$config_home" "$config_dir"; do
+        [[ ! -L "$dir" && ( ! -e "$dir" || -d "$dir" ) ]] || return 1
+    done
+    [[ ! -L "$path" && ( ! -e "$path" || -f "$path" ) ]] || return 1
+    printf '%s\n' "$path"
+}
+
+herdy_seed_herdr_prefix() {
+    pkg_have herdr || return 0
+
+    local path
+    if ! path=$(herdy_herdr_config_path); then
+        herdy_skip "Not setting the herdr prefix: custom or unsafe config path."
+        return 0
+    fi
+    [[ ! -e "$path" ]] || return 0
+
+    # Create before lazygit and theme add their own sections. Never retrofit
+    # a prefix into an existing config, even one with no [keys] section.
+    if mkdir -p -- "${path%/*}" &&
+        (set -o noclobber; printf '[keys]\nprefix = "ctrl+space"\n' > "$path"); then
+        herdy_ok "New herdr config uses Ctrl+Space as its prefix."
+    else
+        herdy_warn "Could not seed the herdr prefix at $path; skipping."
+    fi
+}
+
 herdy_install_herdr_arch() {
     local aur_helper=""
     pkg_have paru && aur_helper="paru"

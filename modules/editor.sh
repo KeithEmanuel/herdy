@@ -58,20 +58,7 @@ herdy_install_editor() {
 herdy_configure_editor() {
     local editor="$1"
     case "$editor" in
-        micro)
-            local micro_dir="$HOME/.config/micro"
-            local micro_conf="$micro_dir/settings.json"
-            mkdir -p "$micro_dir"
-            if [[ ! -f "$micro_conf" ]]; then
-                echo "{}" > "$micro_conf"
-            fi
-            if pkg_have jq; then
-                local tmp_json
-                tmp_json=$(jq '. + {"colorscheme": "solarized-tc", "softwrap": true, "wordwrap": true, "tabsize": 2, "tabstospaces": true}' "$micro_conf")
-                echo "$tmp_json" > "$micro_conf"
-                herdy_ok "micro configured with Solarized theme & Markdown softwrap support"
-            fi
-            ;;
+        micro) herdy_configure_micro ;;
         helix)
             local helix_dir="$HOME/.config/helix"
             local helix_conf="$helix_dir/config.toml"
@@ -117,6 +104,50 @@ herdy_configure_editor() {
             herdy_ok "neovim configured with syntax highlighting & line wrapping"
             ;;
     esac
+}
+
+herdy_configure_micro() {
+    # Micro uses MICRO_CONFIG_HOME directly, then XDG_CONFIG_HOME/micro,
+    # then ~/.config/micro. Relative overrides depend on Micro's launch cwd.
+    local micro_dir="" micro_conf
+    if [[ -n "${MICRO_CONFIG_HOME:-}" ]]; then
+        micro_dir="$MICRO_CONFIG_HOME"
+    elif [[ -n "${XDG_CONFIG_HOME:-}" ]]; then
+        micro_dir="$XDG_CONFIG_HOME/micro"
+    elif [[ -n "${HOME:-}" ]]; then
+        micro_dir="$HOME/.config/micro"
+    fi
+    # A trailing slash would hide the directory's symlink status from -L.
+    while [[ "$micro_dir" == */ ]]; do micro_dir="${micro_dir%/}"; done
+    if [[ "$micro_dir" != /* ]]; then
+        herdy_warn "No stable absolute Micro config directory; skipping defaults."
+        return 0
+    fi
+    if [[ -L "$micro_dir" ]]; then
+        herdy_skip "Micro config directory is a symlink; leaving it alone."
+        return 0
+    fi
+
+    micro_conf="$micro_dir/settings.json"
+    if [[ -e "$micro_conf" || -L "$micro_conf" ]]; then
+        herdy_skip "Micro settings already exist at $micro_conf; leaving them alone."
+        return 0
+    fi
+
+    # No jq or merge: seed a missing file, and refuse to clobber it if
+    # another process creates a regular settings file before redirection.
+    if mkdir -p -- "$micro_dir" && (set -o noclobber; printf '%s\n' \
+        '{' \
+        '  "colorscheme": "solarized-tc",' \
+        '  "softwrap": true,' \
+        '  "wordwrap": true,' \
+        '  "tabsize": 2,' \
+        '  "tabstospaces": true' \
+        '}' > "$micro_conf"); then
+        herdy_ok "Micro defaults written to $micro_conf (soft wrap at word boundaries)."
+    else
+        herdy_warn "Could not create Micro defaults at $micro_conf; continuing."
+    fi
 }
 
 herdy_export_editor_for_shells() {

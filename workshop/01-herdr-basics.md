@@ -18,9 +18,11 @@ If you're coming from VS Code: **workspace ≈ VS Code window/project**,
 
 ## Prefix mode
 
-Almost every herdr keybinding goes through a **prefix key** — default
-`Ctrl+B` — same idea as tmux. Press it, release it, then press the action
-key. So "prefix+c" below means: press `Ctrl+B`, let go, then press `c`.
+Almost every herdr keybinding goes through a **prefix key**. Herdy sets
+it to `Ctrl+Space` when it creates a new herdr config. Existing configs
+keep their prefix, including herdr's built-in `Ctrl+B` if none is set.
+Press your prefix, release it, then press the action key. With the new
+Herdy default, `prefix+c` means press `Ctrl+Space`, let go, then press `c`.
 
 A few actions are direct chords (no prefix) — those are called out
 explicitly.

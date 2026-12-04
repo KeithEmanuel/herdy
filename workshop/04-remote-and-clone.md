@@ -1,9 +1,8 @@
 # 4. Remote work and cloning to a second machine
 
 One of the actual advantages over VS Code here: working on a remote
-machine looks and feels *identical* to working locally — same panes,
-same tabs, same keybindings, same herdr session — not a separate
-"Remote-SSH" mode with its own quirks and reconnect dance.
+machine uses the same panes, tabs, and workspace controls as working
+locally. By default it uses your local keybindings, too.
 
 ## Connecting to a remote machine
 
@@ -28,6 +27,14 @@ need to SSH in and set it up by hand first.
 Everything from modules 1-3 works identically once connected — panes,
 tabs, workspaces, yazi, lazygit, all of it, running on the remote
 machine's filesystem, rendered in your local terminal.
+
+`herdr --remote myserver` uses the local client's keybindings, so use
+its prefix (`Ctrl+Space` for a fresh Herdy config). To use the server's
+bindings and prefix instead, run:
+
+```sh
+herdr --remote myserver --remote-keybindings server
+```
 
 ## Pasting images into a remote agent pane
 

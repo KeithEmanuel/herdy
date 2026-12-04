@@ -36,6 +36,8 @@ source "$HERDY_ROOT/modules/herdr.sh"
 source "$HERDY_ROOT/modules/yazi.sh"
 # shellcheck source=modules/editor.sh
 source "$HERDY_ROOT/modules/editor.sh"
+# shellcheck source=modules/visidata.sh
+source "$HERDY_ROOT/modules/visidata.sh"
 # shellcheck source=modules/git.sh
 source "$HERDY_ROOT/modules/git.sh"
 # shellcheck source=modules/shell.sh
@@ -93,8 +95,10 @@ else
     herdy_skip "Server role — skipping terminal emulator and clipboard tools"
 fi
 herdy_install_herdr || true
+herdy_seed_herdr_prefix
 herdy_install_yazi
 herdy_install_editor
+herdy_install_visidata
 herdy_install_git_tools
 herdy_install_shell_integration
 herdy_install_virtual_display || true
@@ -106,7 +110,7 @@ echo
 gum style --foreground 2 --bold "herdy setup complete."
 gum style "Restart your terminal (or reload its config) to see everything:"
 gum style "  kitty:   Ctrl+Shift+F5"
-gum style "  herdr:   prefix+shift+r  (default prefix: ctrl+b)"
+gum style "  herdr:   prefix+shift+r  (Ctrl+Space on new Herdy configs; existing prefix unchanged)"
 gum style "  shell:   open a new terminal, or source your shell's rc file"
 gum style "  git:     prefix+alt+g opens lazygit"
 gum style "  new here? $HERDY_ROOT/workshop/README.md walks through it all"
